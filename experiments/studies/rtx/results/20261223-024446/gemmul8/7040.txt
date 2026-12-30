@@ -1,0 +1,9 @@
+OPERANDS,case=random,n=7040,ahash=61623f7b11a67af5,bhash=a0d01a1a270b3b92
+DEVICE,name=NVIDIA RTX PRO 6000 Blackwell Workstation Edition,cc=12.0,driver=13020,runtime=13020,cublas=130401,policy=gemmul8,gpu_digest=9c9aad0333a9eca0cda8ec4a8bab7340d304d590db542fd1a4b82d31804369a6
+Reference: Dot2 (compensated, 8 thread)  15.5 s
+BASELINE,backend=INT8,moduli=13,fastmode=0,reuse=0,workspace=2736943869,n=7040,warm_s=10.007698,iters=3,ms=18.233812,chash=420341d15418d695,rel_fro=4.9983839957321163e-14,bits=44.19
+BASELINE,backend=INT8,moduli=14,fastmode=0,reuse=0,workspace=2838786813,n=7040,warm_s=10.009600,iters=3,ms=19.546948,chash=b0591312b938909b,rel_fro=2.8778349625605833e-15,bits=48.30
+BASELINE,backend=INT8,moduli=15,fastmode=0,reuse=0,workspace=2940629757,n=7040,warm_s=10.005782,iters=3,ms=20.798015,chash=60847528e15d28f3,rel_fro=1.4008085117309074e-16,bits=52.66
+BASELINE,backend=FP8,moduli=9,fastmode=0,reuse=0,workspace=4259083005,n=7040,warm_s=10.007284,iters=3,ms=30.721014,chash=b0b5b1d3a326d6e4,rel_fro=4.0166847509956204e-13,bits=41.18
+BASELINE,backend=FP8,moduli=10,fastmode=0,reuse=0,workspace=4564611837,n=7040,warm_s=10.011738,iters=3,ms=34.636046,chash=d28f88c7add3d25a,rel_fro=1.2297809560313981e-14,bits=46.21
+BASELINE,backend=FP8,moduli=11,fastmode=0,reuse=0,workspace=5071991549,n=7040,warm_s=10.038432,iters=3,ms=38.824360,chash=60847528e15d28f3,rel_fro=1.4008085117309074e-16,bits=52.66

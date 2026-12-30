@@ -1,0 +1,146 @@
+--- a/ozaki2/ozaki2_main.cpp
++++ b/ozaki2/ozaki2_main.cpp
+@@ -1043,3 +1043,3 @@
+        // 欄を足すときは末尾に置く（検査側は key=value で読むので位置に依らない）
+-       .kv("jsplit", kn.jsplit).flag("noblockmm", !kn.blockmm).flag("two_pass", r.two_pass)
++       .kv("jsplit", kn.jsplit).flag("noblockmm", !kn.blockmm).flag("two_pass", false).flag("joint_crt", true)
+        .flag("jsplit_on", jsplit_on).kv("groups", r.ngroups).kv("bands", r.nband);
+@@ -1171,2 +1171,3 @@
+     }
++    printf("JOINT_CRT,reads=1,sums=2,grid=%u,fragments=%u+%u\n", (unsigned)OZ2_RGRAN,(unsigned)OZ2_NRP1,(unsigned)OZ2_NRP2);
+     compute_reference(r, A, B);                     // 検証が有効なら参照解を求める
+--- a/ozaki2/ozaki2_plan.hpp
++++ b/ozaki2/ozaki2_plan.hpp
+@@ -599,2 +599,3 @@
+     ReconPlan p;
++    if (!two_pass) throw std::runtime_error("joined CRT needs split reciprocals");
+     if (!two_pass) {
+@@ -607,3 +608,3 @@
+         // limb は両パスとも 3 本に揃える（第 1 パスのライタが必ず 3 本読む．規則は ozaki2_moduli.h の oz2_recon_limb3）．
+-        p.pass.push_back({pack(mo.rp1, OZ2_NRP1), OZ2_NRP1, false,    false, true,  oz2_recon_limb3(mo, true)});
++        if (!assemble) throw std::runtime_error("joined CRT needs FP64 output");
+         p.pass.push_back({pack(mo.rp2, OZ2_NRP2), OZ2_NRP2, assemble, true,  false, oz2_recon_limb3(mo, true)});
+--- a/ozaki2/ozaki2_stages.hpp
++++ b/ozaki2/ozaki2_stages.hpp
+@@ -649,3 +649,3 @@
+ static ReconPassKernels recon_make_kernels(tt::tt_metal::Program& program, const tt::tt_metal::CoreRange& all_cores,
+-                                           const ReconPassShape& p, const ReconBufs& bf, const Oz2Knobs& kn, const Oz2Diag& dg) {
++                                           const ReconPassShape& p, const ReconBufs& bf, const Oz2Knobs& kn, const Oz2Diag& dg, const Ozaki2Moduli& mo) {
+     namespace tm = tt::tt_metal;
+@@ -713,2 +713,7 @@
+                               v[rg::C_SINGLE_FRAG] = single;
++                              TT_FATAL(p.res16 && p.lreg && p.FINAL && p.role == rg::ROLE_TWO_FINAL && fast_crt, "unsupported joined CRT");
++                              std::vector<float> high;
++                              for(const auto& a:mo.rp1) for(float u:a) high.push_back(u);
++                              v.push_back(oz2_recon_ct(mo,high.data(),OZ2_NRP1,true,true).NSMALL_FRAG);
++                              for(float u:high) v.push_back(f32_bits(u));
+                               v[rg::C_RAWMASK]    = p.res16 ? 0u : p.ct.RAWMASK;   // 16 bit なら 1 桁も畳み済み
+@@ -754,3 +759,3 @@
+         ra_rt[R_NTOT] = ntot; ra_rt[R_S] = S;
+-        ra_rt[R_MASK] = p.in_residue ? 0u : 1u; ra_rt[R_NLIMB] = NLIMB;
++        ra_rt[R_MASK] = p.in_residue ? 0u : 1u; ra_rt[R_NLIMB] = 6;
+         ra_rt[R_WHI] = sc.Whi; ra_rt[R_WLO] = sc.Wlo; ra_rt[R_QW] = (uint32_t)sc.qw; ra_rt[R_SH2] = (uint32_t)sc.sh2;
+@@ -760,3 +765,3 @@
+         wa_rt[W_OUT1] = (uint32_t)p.out1->address(); wa_rt[W_OUT2] = (uint32_t)p.out2->address();
+-        wa_rt[W_NLIMB] = NLIMB; wa_rt[W_O64] = (uint32_t)bf.o64->address();
++        wa_rt[W_NLIMB] = 6; wa_rt[W_O64] = (uint32_t)bf.o64->address();
+         wa_rt[W_DLT_A] = (uint32_t)bf.dltA->address(); wa_rt[W_DLT_B] = (uint32_t)bf.dltB->address();
+@@ -792,3 +797,3 @@
+     recon_make_cbs(program, all_cores, p);
+-    const ReconPassKernels k = recon_make_kernels(program, all_cores, p, bf, kn, dg);
++    const ReconPassKernels k = recon_make_kernels(program, all_cores, p, bf, kn, dg, mo);
+     recon_set_args(program, gs, p, k, bf, mo, sc);
+--- a/ozaki2/kernels/recon_crt.cpp
++++ b/ozaki2/kernels/recon_crt.cpp
+@@ -247,5 +247,11 @@
+ // 法 i の 1 項を 3 本組へ足す
+-template <bool SINGLE = false>
+ ALWI void lreg_crt_term(const CrtConstants& c, uint32_t i, bool raw) {
+     using namespace dst;
++    static_assert(LREG && FAST_CRT && IN_RESIDUE && NLIMB==3 && !ASM);
++    struct Head {
++        ALWI float frag(uint32_t t, uint32_t index) const {
++            return fbf(kernel_compile_time_args[C_COUNT+1+index*5+t]);
++        }
++    };
++    constexpr uint32_t tiny = get_compile_time_arg_val(C_COUNT);
+     LREG_RUN([&] {
+@@ -254,24 +260,21 @@
+             const sfpi::vFloat rinv = LREG_C1, m = LREG_C2;
+-            if constexpr (IN_RESIDUE) w.ld(tmp0, tmp0);
+-            else                      lreg_decode_signmag(w, m, rinv, c.m16[i]);
+-#ifdef OZ2_RES16
+-            oz2_res16::decode(w, tmp0);
+-#endif
+-            crt_proc::term_k(w, raw, m, rinv, c.yi[i]);
+-            if constexpr (SINGLE && SINGLE_FRAG == 0) {
+-                // 初項をゼロの 3 本組に足すと上位に積が入り，残差はどちらも 0．
+-                w.Cpy(keep, acc_hi); w.MulS(acc_hi, c.frag(0, i));
+-                w.Set(acc_mid, 0.f); w.Set(acc_lo, 0.f);
++            w.ld(tmp0,tmp0);
++            oz2_res16::decode(w,tmp0);
++            crt_proc::term_k(w,raw,m,rinv,c.yi[i]);
++            if (i==0) {
++                w.Set(acc_hi,0.f); w.Set(acc_mid,0.f); w.Set(acc_lo,0.f);
++            } else {
++                w.ld(acc_hi,3); w.ld(acc_mid,5); w.ld(acc_lo,6);
++            }
++            crt_proc::accumulate_fused<5,tiny,sfpi::vFloat>(w,Head{},i);
++            crt_proc::drop_integer(w);
++            w.st(acc_hi,3); w.st(acc_mid,5); w.st(acc_lo,6);
++            if (i==0) {
++                w.Set(acc_hi,0.f); w.Set(acc_mid,0.f); w.Set(acc_lo,0.f);
+             } else {
+-                w.ld(acc_hi, acc_hi); w.ld(acc_mid, acc_mid); w.ld(acc_lo, acc_lo);
+-                if constexpr (SINGLE) {
+-                    crt_proc::accumulate<3>(w, 1, 0, c, i);
+-                } else if constexpr (FAST_CRT) {
+-                    crt_proc::accumulate_fused<NRP, NSMALL_FRAG, sfpi::vFloat>(w, c, i);
+-                } else {
+-                    crt_proc::accumulate<3>(w, NRP, NSMALL_FRAG, c, i);
+-                }
++                w.ld(acc_hi,0); w.ld(acc_mid,1); w.ld(acc_lo,2);
+             }
++            crt_proc::accumulate_fused<NRP,NSMALL_FRAG,sfpi::vFloat>(w,c,i);
+             crt_proc::drop_integer(w);
+-            w.st(acc_hi, acc_hi); w.st(acc_mid, acc_mid); w.st(acc_lo, acc_lo);
++            w.st(acc_hi,0); w.st(acc_mid,1); w.st(acc_lo,2);
+         });
+@@ -312,3 +315,3 @@
+ ALWI void pack_fraction_limbs() {
+-    cb_reserve_back(cb_out, NLIMB);
++    cb_reserve_back(cb_out, 6);
+     pack_reconfig_data_format(cb_out);
+@@ -317,3 +320,4 @@
+     if constexpr (NLIMB >= 3) pack_tile(dst::acc_lo, cb_out);   // frac の下位
+-    cb_push_back(cb_out, NLIMB);
++    pack_tile(3, cb_out); pack_tile(5, cb_out); pack_tile(6, cb_out);
++    cb_push_back(cb_out, 6);
+ }
+@@ -340,11 +344,3 @@
+                 cb_pop_front(cb_in, 1);
+-                if constexpr (FAST_CRT && SINGLE_FRAG < S) {
+-                    if (i == SINGLE_FRAG) {
+-                        MATH(lreg_crt_term<true>(c, SINGLE_FRAG, (RAWMASK & (1u << SINGLE_FRAG)) != 0u));
+-                        continue;
+-                    }
+-                }
+-                if (i == 0) clear_accumulator();
+-                // 1 桁の法（RAWMASK）かどうかで手続きが 1 段変わるので，ループの外で分ける
+-                MATH((RAWMASK & (1u << i)) != 0u ? lreg_crt_term(c, i, true) : lreg_crt_term(c, i, false));
++                MATH(lreg_crt_term(c, i, false));
+                 continue;
+--- a/ozaki2/kernels/recon_elem.h
++++ b/ozaki2/kernels/recon_elem.h
+@@ -44 +44,3 @@
+-            A128 a{{qa[4 * j], qa[4 * j + 1], qa[4 * j + 2], qa[4 * j + 3]}};
++            A128 a{{0,0,0,0}};
++            const uint32_t high[3] = {l0[j+3072],l1[j+3072],l2[j+3072]};
++            a128_add_limbs(a, high, 3u);
+--- a/ozaki2/kernels/recon_writer.cpp
++++ b/ozaki2/kernels/recon_writer.cpp
+@@ -171,3 +171,3 @@
+             if constexpr (ROLE == ROLE_TWO_FINAL) {   // 第 1 パスの固定小数（16 KB）を読む
+-                noc_async_read_tile(g, aq0, qp);
++                (void)aq0;
+             }

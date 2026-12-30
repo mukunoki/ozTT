@@ -1,0 +1,5 @@
+n,seed,driver,requested_b,actual_b,moduli,products,awe,awe_caps,ahash,bhash,chash,worst,violations
+14080,31,raised,112,81,16,47,table_fallback,budget+dram_retry,6388b7e0301b4d44,b558fcefd2ef970c,78060d7d564a8927,125803523.93228917,978673
+14080,31,norm,112,81,16,47,table_fallback,budget+dram_retry,6388b7e0301b4d44,b558fcefd2ef970c,b90a33a9bb90be4f,125803523.93176432,978673
+14080,33,raised,112,81,16,47,table_fallback,budget+dram_retry,2e96c959c2694372,68e1e49eee946fcf,cf1d0bbdd194f2a7,51415983.043451421,959672
+14080,33,norm,112,81,16,47,table_fallback,budget+dram_retry,2e96c959c2694372,68e1e49eee946fcf,195b9536f93c5771,51415983.043451421,959672

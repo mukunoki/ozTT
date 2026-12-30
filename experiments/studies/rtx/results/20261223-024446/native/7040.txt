@@ -1,0 +1,4 @@
+DEVICE,name=NVIDIA RTX PRO 6000 Blackwell Workstation Edition,cc=12.0,driver=13020,runtime=13020,cublas=130401,policy=native,gpu_digest=9c9aad0333a9eca0cda8ec4a8bab7340d304d590db542fd1a4b82d31804369a6
+OPERANDS,case=random,n=7040,ahash=61623f7b11a67af5,bhash=a0d01a1a270b3b92
+Reference: Dot2 (compensated, 8 thread)  21.0 s
+BASELINE,backend=cuBLAS,n=7040,warm_s=10.026931,iters=3,ms=452.988075,chash=43086b91be0b9530,rel_fro=2.794865500371789e-15,bits=48.35

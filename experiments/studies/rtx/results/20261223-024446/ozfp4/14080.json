@@ -1,0 +1,40 @@
+{
+  "case": "random",
+  "n": "14080",
+  "ahash": "1e1245b9868bfafe",
+  "bhash": "b0f380b47013f7a0",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "triton": "3.6.0",
+  "ozfp4": "dacafe6a7d34c2af0da45e7c9f4d8b9aa616af0f",
+  "reference_sha256": "2fa50212dcb572c201c0c2ff0d03fcfdcd730bb1b5b78d033b7a30ee70641d5a",
+  "results": [
+    {
+      "scheme": "I",
+      "physical_n": 14080,
+      "iters": 3,
+      "warm_s": 10.685114779975265,
+      "ms": 978.1461719733974,
+      "TFLOPS": 5.707345981569542,
+      "p": 15,
+      "rel_fro": 4.71849339337353e-17,
+      "bits": 54.234451329955846,
+      "reached53": true,
+      "chash": "8f7edb2611d57c31"
+    },
+    {
+      "scheme": "II",
+      "physical_n": 14080,
+      "iters": 3,
+      "warm_s": 10.111709318123758,
+      "ms": 350.50637973472476,
+      "TFLOPS": 15.927295326907082,
+      "moduli": 19,
+      "rel_fro": 4.71849339337353e-17,
+      "bits": 54.234451329955846,
+      "reached53": true,
+      "chash": "8f7edb2611d57c31"
+    }
+  ]
+}

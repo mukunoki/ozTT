@@ -1,0 +1,65 @@
+14080-8-7-raised-112.log
+grid=64 width=112 moduli=21 trials=200000 failures=0
+14080-8-7-norm-120.log
+grid=68 width=120 moduli=23 trials=200000 failures=0
+14080-8-7-raised-120.log
+grid=64 width=120 moduli=23 trials=200000 failures=0
+14080-8-7-norm-112.log
+grid=68 width=112 moduli=21 trials=200000 failures=0
+14080-8-30-raised-112.log
+grid=64 width=112 moduli=21 trials=200000 failures=0
+14080-8-30-raised-120.log
+grid=64 width=120 moduli=23 trials=200000 failures=0
+14080-8-30-norm-112.log
+grid=68 width=112 moduli=21 trials=200000 failures=0
+14080-8-30-norm-120.log
+grid=68 width=120 moduli=23 trials=200000 failures=0
+14080-8-31-raised-112.log
+grid=64 width=112 moduli=21 trials=200000 failures=0
+14080-8-31-raised-120.log
+grid=64 width=120 moduli=22 trials=200000 failures=0
+14080-8-31-norm-112.log
+grid=68 width=112 moduli=21 trials=200000 failures=0
+14080-8-31-norm-120.log
+grid=68 width=120 moduli=22 trials=200000 failures=0
+14080-8-32-raised-112.log
+grid=64 width=112 moduli=21 trials=200000 failures=0
+14080-8-32-raised-120.log
+grid=64 width=120 moduli=23 trials=200000 failures=0
+14080-8-32-norm-112.log
+grid=68 width=112 moduli=21 trials=200000 failures=0
+14080-8-32-norm-120.log
+grid=68 width=120 moduli=23 trials=200000 failures=0
+14080-8-33-raised-112.log
+grid=64 width=112 moduli=21 trials=200000 failures=0
+14080-8-33-raised-120.log
+grid=64 width=120 moduli=22 trials=200000 failures=0
+14080-8-33-norm-112.log
+grid=68 width=112 moduli=21 trials=200000 failures=0
+14080-8-33-norm-120.log
+grid=68 width=120 moduli=22 trials=200000 failures=0
+14080-8-34-raised-112.log
+grid=64 width=112 moduli=20 trials=200000 failures=0
+14080-8-34-raised-120.log
+grid=64 width=120 moduli=23 trials=200000 failures=0
+14080-8-34-norm-112.log
+grid=68 width=112 moduli=20 trials=200000 failures=0
+14080-8-34-norm-120.log
+grid=68 width=120 moduli=23 trials=200000 failures=0
+3520-8-7-raised-112.log
+grid=64 width=112 moduli=20 trials=200000 failures=0
+3520-8-23-raised-112.log
+grid=64 width=112 moduli=20 trials=200000 failures=0
+3520-8-24-raised-112.log
+grid=64 width=112 moduli=20 trials=200000 failures=0
+3520-8-25-raised-112.log
+grid=64 width=112 moduli=20 trials=200000 failures=0
+3520-8-26-raised-112.log
+grid=64 width=112 moduli=20 trials=200000 failures=0
+3520-8-27-raised-112.log
+grid=64 width=112 moduli=20 trials=200000 failures=0
+3520-8-28-raised-112.log
+grid=64 width=112 moduli=20 trials=200000 failures=0
+3520-8-29-raised-112.log
+grid=64 width=112 moduli=20 trials=200000 failures=0
+Verified 32 first-pass configurations

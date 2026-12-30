@@ -1,0 +1,9 @@
+/build*/
+/install*/
+/generated/
+/.tt-generated/
+/evaluation_results/
+
+# Keep local manuscript and presentation drafts outside distribution.
+/paper/
+/slides/

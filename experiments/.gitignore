@@ -1,0 +1,7 @@
+/generated/
+/src/build/
+/src/generated/
+/src/.cache/
+__pycache__/
+*.py[cod]
+/results/figures/*.pdf

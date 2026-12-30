@@ -1,0 +1,19 @@
+ozTTgemm: Ozaki I/II GEMM for Tenstorrent Blackhole
+
+The C++ library adapts the authors' research implementation, including the
+optimized kernels in experiments/src/. See ORIGIN.md and SOURCE_MAP.tsv.
+The independently built research implementation in experiments/ includes
+the authors' Ozaki drivers, device mapping, tests and measurement scripts.
+The software is distributed under the Apache License, Version 2.0.
+
+Files derived from TT-Metalium (Copyright (c) 2023 Tenstorrent USA, Inc., Apache-2.0):
+the matmul kernel src/backend/common/kernels/bmm_int32_spill.cpp is a modified copy of
+tt-metal's bmm_large_block_zm.cpp. The research files
+experiments/src/common/kernels/bmm_int32_spill.cpp,
+experiments/src/common/kernels/bmm_l1acc.cpp,
+experiments/src/baseline/gemm_bf16.cpp and experiments/src/baseline/gemm_bf16ext.cpp
+are derived from tt-metal's matmul kernels and examples.
+
+TT-Metalium and its dependencies are otherwise external components, distributed
+separately under their respective licenses. Their source and binaries are not bundled
+here.

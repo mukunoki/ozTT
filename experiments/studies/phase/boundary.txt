@@ -1,0 +1,50 @@
+src/build/gemm_exact_check 64 64 14080 bfp8 maxodd 0 1
+EXACT-CHECK fmt=bfp8 pat=maxodd mode=plain blockmm=1 M=64 N=64 K=14080 grid=2x2 per_core=1x1 sub=1x1 bw=220 nblocks=2 l1=939KiB seed=1 runs=2 blocktiles=220x220 peak|seg|=14417857 (in range 2^23.78) sum|seg|=14417857 (in range, any order) peak|acc|=14417857 (n/a) peak|out|=14417857 (in range) oddsum=ok mismatches=0/8192 numeric=0 maxdiff=0 nonnumeric=0 unwritten=0 overwritten=0 refills=2 PASS
+EXIT,rc=0
+src/build/gemm_exact_check 64 64 16384 bfp8 maxodd 0 1
+EXACT-CHECK fmt=bfp8 pat=maxodd mode=plain blockmm=1 M=64 N=64 K=16384 grid=2x2 per_core=1x1 sub=1x1 bw=256 nblocks=2 l1=1092KiB seed=1 runs=2 blocktiles=256x256 peak|seg|=16777153 (in range 2^24.00) sum|seg|=16777153 (in range, any order) peak|acc|=16777153 (n/a) peak|out|=16777153 (in range) oddsum=ok mismatches=0/8192 numeric=0 maxdiff=0 nonnumeric=0 unwritten=0 overwritten=0 refills=2 PASS
+EXIT,rc=0
+src/build/gemm_exact_check 64 64 16384 bfp8 rand 0 1
+EXACT-CHECK fmt=bfp8 pat=rand mode=plain blockmm=1 M=64 N=64 K=16384 grid=2x2 per_core=1x1 sub=1x1 bw=256 nblocks=2 l1=1092KiB seed=1 runs=2 blocktiles=256x256 peak|seg|=179759 (in range 2^17.46) sum|seg|=4422634 (in range, any order) peak|acc|=166975 (n/a) peak|out|=166975 (in range) oddsum=n/a mismatches=0/8192 numeric=0 maxdiff=0 nonnumeric=0 unwritten=0 overwritten=0 refills=2 PASS
+EXIT,rc=0
+src/build/gemm_exact_check 64 64 16384 bfp8 maxcancel 0 1
+EXACT-CHECK fmt=bfp8 pat=maxcancel mode=plain blockmm=1 M=64 N=64 K=16384 grid=2x2 per_core=1x1 sub=1x1 bw=256 nblocks=2 l1=1092KiB seed=1 runs=2 blocktiles=256x256 peak|seg|=8388545 (in range 2^23.00) sum|seg|=16777153 (in range, any order) peak|acc|=1985 (n/a) peak|out|=1985 (in range) oddsum=ok mismatches=0/8192 numeric=0 maxdiff=0 nonnumeric=0 unwritten=0 overwritten=0 refills=2 PASS
+EXIT,rc=0
+src/build/gemm_exact_check 64 64 16416 bfp8 maxodd 0 1
+EXACT-CHECK fmt=bfp8 pat=maxodd mode=plain blockmm=1 M=64 N=64 K=16416 grid=2x2 per_core=1x1 sub=1x1 bw=171 nblocks=3 l1=730KiB seed=1 runs=2 blocktiles=171x171 peak|seg|=16809921 (OUT OF RANGE 2^24.00) sum|seg|=16809921 (OUT OF RANGE, any order) peak|acc|=16809921 (n/a) peak|out|=16809921 (OUT OF RANGE) oddsum=ok mismatches=8192/8192 numeric=8192 maxdiff=1 nonnumeric=0 unwritten=0 overwritten=0 refills=2 FAIL
+EXIT,rc=1
+env OZ2_CHECK_CONCAT=1 OZ2_MODULI=4096,3721,3481,3249,3025,2809,2209,1849,49,41,37,31,29,23 OZ_CONST=0.7500000000001075 src/build/ozaki2_bfp8 64 64 14080 24 1 1
+CONCAT-CHECK m=4096 outputs=0..1 gmax=2 maxg=2 K=14080 mid_fold=1 peak|D|=3604480 bound=14417920 (+m <= 2^24) mismatches=0/8192
+CONCAT-CHECK m=3721 outputs=0..0 gmax=2 maxg=2 K=14080 mid_fold=1 peak|D|=201 bound=1860 (+m <= 2^24) mismatches=0/4096
+CONCAT-RESIDUE total moduli=14 elements=57344 integer-failures=0 mismatches=0 PASS
+CONCAT-CHECK total outputs=15 elements=61440 peak|D|=3604480 mismatches=0 PASS
+CRT-CHECK elements=4096 worst|err|/tol=0.0963 (tol = M 2^-60 + |C'| 2^-51) mismatches=0 PASS
+EXIT,rc=0
+env OZ2_CHECK_CONCAT=1 OZ2_MODULI=4096,3721,3481,3249,3025,2809,2209,1849,49,41,37,31,29,23 OZ_CONST=0.7500000000001119 src/build/ozaki2_bfp8 64 64 14080 24 1 1
+CONCAT-CHECK m=4096 outputs=0..1 gmax=2 maxg=2 K=14080 mid_fold=1 peak|D|=14417920 bound=14417920 (+m <= 2^24) mismatches=0/8192
+CONCAT-CHECK m=3721 outputs=0..0 gmax=2 maxg=2 K=14080 mid_fold=1 peak|D|=1405 bound=1860 (+m <= 2^24) mismatches=0/4096
+CONCAT-RESIDUE total moduli=14 elements=57344 integer-failures=0 mismatches=0 PASS
+CONCAT-CHECK total outputs=15 elements=61440 peak|D|=14417920 mismatches=0 PASS
+CRT-CHECK elements=4096 worst|err|/tol=0.0642 (tol = M 2^-60 + |C'| 2^-51) mismatches=0 PASS
+EXIT,rc=0
+env OZ2_CHECK_CONCAT=1 OZ2_MODULI=4096,3721,3481,3249,3025,2809,2209,1849,49,41,37,31,29,23 src/build/ozaki2_bfp8 64 64 8160 24 1 1
+CONCAT-CHECK m=4096 outputs=0..1 gmax=2 maxg=2 K=8160 mid_fold=0 peak|D|=108304 bound=8355840 (+m <= 2^24) mismatches=0/8192
+CONCAT-CHECK m=3721 outputs=0..0 gmax=2 maxg=2 K=8160 mid_fold=0 peak|D|=1860 bound=1860 (+m <= 2^24) mismatches=0/4096
+CONCAT-RESIDUE total moduli=14 elements=57344 integer-failures=0 mismatches=0 PASS
+CONCAT-CHECK total outputs=15 elements=61440 peak|D|=108304 mismatches=0 PASS
+CRT-CHECK elements=4096 worst|err|/tol=0.129 (tol = M 2^-60 + |C'| 2^-51) mismatches=0 PASS
+EXIT,rc=0
+env OZ2_CHECK_CONCAT=1 OZ2_MODULI=4096,3721,3481,3249,3025,2809,2209,1849,49,41,37,31,29,23 src/build/ozaki2_bfp8 64 64 8192 24 1 1
+CONCAT-CHECK m=4096 outputs=0..1 gmax=2 maxg=2 K=8192 mid_fold=1 peak|D|=122784 bound=8388608 (+m <= 2^24) mismatches=0/8192
+CONCAT-CHECK m=3721 outputs=0..0 gmax=2 maxg=2 K=8192 mid_fold=0 peak|D|=1860 bound=1860 (+m <= 2^24) mismatches=0/4096
+CONCAT-RESIDUE total moduli=14 elements=57344 integer-failures=0 mismatches=0 PASS
+CONCAT-CHECK total outputs=15 elements=61440 peak|D|=122784 mismatches=0 PASS
+CRT-CHECK elements=4096 worst|err|/tol=0.132 (tol = M 2^-60 + |C'| 2^-51) mismatches=0 PASS
+EXIT,rc=0
+env OZ2_CHECK_CONCAT=1 OZ2_MODULI=4096,3721,3481,3249,3025,2809,2209,1849,49,41,37,31,29,23 OZ_CONST=0.7500000000001075 odd_bfp8 64 64 14080 24 1 1
+CONCAT-CHECK m=4096 outputs=0..1 gmax=2 maxg=2 K=14080 mid_fold=1 peak|D|=3604896 bound=14417920 (+m <= 2^24) mismatches=0/8192
+CONCAT-CHECK m=3721 outputs=0..0 gmax=2 maxg=2 K=14080 mid_fold=1 peak|D|=109 bound=1860 (+m <= 2^24) mismatches=0/4096
+CONCAT-RESIDUE total moduli=14 elements=57344 integer-failures=0 mismatches=0 PASS
+CONCAT-CHECK total outputs=15 elements=61440 peak|D|=3604896 mismatches=0 PASS
+CRT-CHECK elements=4096 worst|err|/tol=0.00955 (tol = M 2^-60 + |C'| 2^-51) mismatches=0 PASS
+EXIT,rc=0

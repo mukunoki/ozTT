@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "Please cite the research software and identify the release or commit used."
+type: software
+version: 0.2.0
+title: "ozTT: DGEMM Emulation on Tenstorrent Blackhole"
+authors:
+  - family-names: Mukunoki
+    given-names: Daichi
+  - family-names: Takumi
+    given-names: Koyo
+  - family-names: Hayashi
+    given-names: Shun-ichiro
+  - family-names: Miyajima
+    given-names: Takaaki
+repository-code: "https://github.com/mukunoki/ozTT"
+license: Apache-2.0
+keywords:
+  - DGEMM
+  - mixed precision
+  - Ozaki schemes
+  - Tenstorrent Blackhole
