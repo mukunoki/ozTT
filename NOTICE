@@ -1,4 +1,5 @@
 ozTTgemm: Ozaki I/II GEMM for Tenstorrent Blackhole
+Copyright 2026 Daichi Mukunoki <daichi.mukunoki@gmail.com>
 
 The C++ library adapts the authors' research implementation, including the
 optimized kernels in experiments/src/. See ORIGIN.md and SOURCE_MAP.tsv.

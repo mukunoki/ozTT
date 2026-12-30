@@ -299,6 +299,8 @@ the kernels are not reformatted.
 
 ## Origin and license
 
+Copyright © 2026 Daichi Mukunoki · <daichi.mukunoki@gmail.com>
+
 The calculation code derives from a research implementation; see
 [ORIGIN.md](ORIGIN.md) for what was taken and changed, [SOURCE_MAP.tsv](SOURCE_MAP.tsv)
 for the original files, and [VALIDATION.md](VALIDATION.md) for what was tested.

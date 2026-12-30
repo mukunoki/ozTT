@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 Daichi Mukunoki <daichi.mukunoki@gmail.com>
 // SPDX-License-Identifier: Apache-2.0
 //
 // ozTTgemm: FP64 matrix multiplication on Tenstorrent Blackhole with the Ozaki schemes.

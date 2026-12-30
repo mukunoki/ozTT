@@ -6,6 +6,7 @@ title: "ozTT: DGEMM Emulation on Tenstorrent Blackhole"
 authors:
   - family-names: Mukunoki
     given-names: Daichi
+    email: daichi.mukunoki@gmail.com
   - family-names: Takumi
     given-names: Koyo
   - family-names: Hayashi
