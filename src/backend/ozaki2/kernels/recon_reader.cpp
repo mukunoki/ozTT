@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// Ozaki scheme II: data-movement kernel that reads the input of the reconstruction (the S per-modulus
-// planes) and takes over half of the FP64 assembly in the final pass, or half of the conversion to
-// 128-bit fixed point in the first pass of the two-pass configuration
+// Ozaki scheme II reconstruction reader. On the SFPU assembly path this kernel
+// only supplies the residue planes. Otherwise it also shares the writer's
+// work of assembling FP64 or converting to 128-bit fixed point.
 // ---------------------------------------------------------------------------
 // For every output tile g, tile s*ntot+g of plane s is read into c_0 in the order s = 0..S-1
 // (plane_fetch.h; the input of the composition stage is read by another reader, plane_reader.cpp,
@@ -14,7 +14,7 @@
 // c_1 when mask=1. The masks are constants, so the compute kernel does not pop them, and they are
 // built here only once before the loop.
 //
-// Why the FP64 assembly of the final pass is shared
+// Sharing final FP64 assembly on the RISC-V path
 //   If the assembly is done by the writer alone, the bottleneck of the reconstruction stage is not
 //   the CRT (SFPU) but the scalar FP64 assembly of the writer (the reconstruction stage does not get
 //   shorter when the number of moduli is reduced).
@@ -46,9 +46,9 @@
 // Runtime arguments (the layout is R_* in ozaki2/kernels/recon_args.h):
 //             in_addr, num_tiles, start_id, ntot, S, mask,
 //             nlimb, Whi, Wlo, qw, sh2, jsplit, sem_pub, sem_done
-//   When SHARE (compile-time argument CT_FINAL_OR_SHARE: whether the assembly is shared) is 0 (the
-//   configuration without sharing; the library never uses it, the host always passes 1), only the
-//   first 6 words are read.
+//   The single-pass SFPU assembly path sets SHARE=0 and reads only the first six
+//   words. The shared RISC-V path sets SHARE=1 and uses the remaining arguments
+//   to coordinate the reader and writer.
 
 #include "api/dataflow/dataflow_api.h"
 #include "../../common/kernels/f64_tf.h"
@@ -77,10 +77,7 @@ void kernel_main() {
     constexpr uint32_t cb_q    = CB_A128;
     constexpr auto ia = TensorAccessorArgs<0>();
     const auto in = TensorAccessor(ia, in_addr);
-    // Only with SHARE does this kernel take the first part of the assembly (in the first pass of the
-    // two-pass configuration, of the conversion to 128-bit fixed point). The host passes 1 in every
-    // pass of every configuration (recon_make_kernels in ozaki2/stages.hpp, append_rw_ct(ra, 1u, ..));
-    // the branch for SHARE = 0 (reads only) is kept for completeness.
+    // The host sets SHARE when the reader and writer share assembly (ozaki2/recon.hpp).
     constexpr uint32_t SHARE = get_compile_time_arg_val(ia.next_compile_time_args_offset() + CT_FINAL_OR_SHARE);
     // Role of the pass (ReconRole of recon_args.h. ROLE_SINGLE = final pass of the one-pass
     // configuration (assembles the 3 limbs), ROLE_TWO_FINAL = final pass of the two-pass configuration
@@ -90,7 +87,7 @@ void kernel_main() {
     static_assert(ROLE == ROLE_SINGLE || ROLE == ROLE_TWO_FINAL || ROLE == ROLE_TWO_FIRST, "the pass role must be a ReconRole");
     // PROBE: diagnostic selector (not used by the library; always 0; a nonzero value breaks the
     // answer). 1 removes only assemble_frac_f64. It has the same index as on the writer side
-    // (CT_PROBE), and the host passes the same value to both. With the default sharing this side
+    // (CT_PROBE), and the host passes the same value to both. With sharing enabled this side
     // holds the first part of the assembly, so half of it remains unless the selector is applied on
     // both sides.
     constexpr uint32_t PROBE = get_compile_time_arg_val(ia.next_compile_time_args_offset() + CT_PROBE);

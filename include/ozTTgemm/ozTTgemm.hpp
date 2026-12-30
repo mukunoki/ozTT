@@ -16,7 +16,7 @@
 
 #define OZTTGEMM_VERSION_MAJOR 0
 #define OZTTGEMM_VERSION_MINOR 2
-#define OZTTGEMM_VERSION_PATCH 0
+#define OZTTGEMM_VERSION_PATCH 1
 
 namespace ozTTgemm {
 
@@ -52,7 +52,8 @@ struct DeviceOptions {
     int device_id = 0;
     // Directory containing common/kernels, ozaki1/kernels and ozaki2/kernels.
     // Empty selects the build-time source directory or the installed data directory.
-    // The directory is resolved when the Context is constructed.
+    // The Context checks all kernel files against the host build at construction.
+    // Keep those files unchanged for its lifetime.
     std::string kernel_directory;
 };
 

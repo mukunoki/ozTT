@@ -21,7 +21,7 @@
 namespace recon_elem {
 
 // First pass of the two-pass configuration (ROLE_TWO_FIRST): adds the 3 limbs of element j (the
-// two-pass configuration uses 3 limbs in every pass; oz2_recon_limb3 in ozaki2/moduli.hpp) into
+// two-pass configuration uses 3 limbs in every pass; oz2_recon_limb3 in ozaki2/crt.hpp) into
 // 128-bit fixed point and places it in 4 words of the scratch area qa (w[0] is the least
 // significant). PROBE is the diagnostic selector that removes the assembly (it breaks the answer;
 // the output is 0)

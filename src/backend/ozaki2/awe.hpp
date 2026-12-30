@@ -45,7 +45,7 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
-#include "ozaki2/split.hpp"
+#include "ozaki2/products.hpp"
 
 namespace ozTTgemm::detail::OZTTGEMM_BACKEND_NS {
 
@@ -188,7 +188,7 @@ static inline std::vector<Oz2AweClass> oz2_awe_classes(uint32_t K, const Oz2AweC
         const bool one = oz2_split_mode(m, digit_max, ndig, smax) == OZ2_SPLIT_ONE;
         // Skip a modulus whose GEMM outputs are not exact FP32 integers once the modulus is
         // added, or whose reduce-first composition sum, sum |c_j| (m/2+2), reaches 2^22
-        // (the same conditions as oz2_plan_concat in moduli.hpp).
+        // (the same conditions as oz2_plan_concat in accumulation.hpp).
         {
             Oz2ProductGroup gr[OZ2_MAXPROD];
             const uint32_t ng = oz2_product_groups(m, gr, digit_max, ndig, mg);

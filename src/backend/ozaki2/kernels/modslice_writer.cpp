@@ -25,7 +25,7 @@
 //                  one (planes*Kt) x Nt matrix)
 // Layouts 1 and 2 concatenate the digit products of the same place value along K so that they are merged
 // into a single GEMM (the same idea as the slice-concatenating writer of Ozaki scheme I.
-// oz2_product_groups in split.hpp).
+// oz2_product_groups in products.hpp).
 //
 // Runtime arguments (the layout is WriterRT in args.h): dst_addr, num_tiles (the share of this core),
 //   start_id, planes (number of output planes per input tile), ntiles_total,

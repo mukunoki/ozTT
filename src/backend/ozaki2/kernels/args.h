@@ -5,7 +5,7 @@
 // ---------------------------------------------------------------------------
 // If the two sides were matched by number only, adding one entry on one side would silently shift
 // everything after it (the same reason as at the top of recon_args.h).
-// The host (slice_set_args, build_compose and compose_set_args in stages.hpp) fills the arguments by
+// The host (slice_set_args in slice.hpp and the composition functions in compose.hpp) fills the arguments by
 // giving the index with the names of this table, and the kernels (modslice_digit.cpp, modslice_int8.cpp,
 // modslice_writer.cpp, plane_reader.cpp, compose.cpp) read them by name.
 // The table of the reconstruction stage is in recon_args.h; the limits shared by both sides (OZ2_MAXS,
@@ -126,7 +126,7 @@ enum ComposeRT : uint32_t {
     CP_NP,
     CP_MOD,             // float bit pattern of the modulus m
     CP_RINV,            // float bit pattern of 1/m
-    // 1 selects the method that reduces the digit products modulo m first (fold_first in moduli.hpp)
+    // 1 selects the method that reduces the digit products modulo m first (fold_first in moduli_types.hpp)
     CP_FOLD_FIRST,
     CP_FIXED
 };

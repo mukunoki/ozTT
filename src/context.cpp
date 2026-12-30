@@ -3,7 +3,9 @@
 // Public interface: argument validation, zero padding, kernel lookup, device lifetime.
 // The calculation itself is done by the backend selected in dispatch.cpp.
 #include "backend_interface.hpp"
+#include "dimensions.hpp"
 #include "evaluation_hooks.hpp"
+#include "kernel_files.hpp"
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -60,23 +62,43 @@ void check_values(std::span<const double> a, std::span<const double> b, std::siz
         }
     for (double x : maxima) check_max(x);
 }
-// Kernel root: the requested directory, else the source tree the library was built
-// from, else the install prefix. Each candidate must contain the three kernel sets.
+// Check once per context, before opening a device. Keep the source-tree
+// preference for development, falling back to the matching installed copy.
 std::string resolve_kernels(const std::string& requested) {
     namespace fs = std::filesystem;
-    const auto valid = [](const fs::path& path) {
-        return fs::is_regular_file(path / "common/kernels/scale_f64_reader.cpp") &&
-               fs::is_regular_file(path / "ozaki1/kernels/recon_f64_writer.cpp") &&
-               fs::is_regular_file(path / "ozaki2/kernels/recon_writer.cpp");
+    struct KernelFile {
+        const char* path;
+        std::uint64_t fingerprint;
+    };
+    static constexpr KernelFile files[] = {
+#include "kernel_manifest.inc"
+    };
+    auto mismatch = [](const fs::path& root) -> std::string {
+        for (const auto& file : files) {
+            const auto path = root / file.path;
+            std::error_code ec;
+            if (!fs::is_regular_file(path, ec) || detail::kernel_fingerprint(path) != file.fingerprint)
+                return path.string();
+        }
+        return {};
     };
     if (!requested.empty()) {
         const auto path = fs::absolute(requested);
-        if (!valid(path)) throw std::invalid_argument("kernel_directory does not contain the ozTTgemm compute kernels");
-        return path.lexically_normal().string();
+        const auto bad = mismatch(path);
+        if (!bad.empty())
+            throw std::invalid_argument("kernel_directory contains a missing or incompatible file: " + bad);
+        return path.string();
     }
-    for (const fs::path& path : {fs::path(OZTTGEMM_SOURCE_KERNEL_DIR), fs::path(OZTTGEMM_INSTALL_KERNEL_DIR)})
-        if (valid(path)) return fs::absolute(path).lexically_normal().string();
-    throw std::runtime_error("ozTTgemm kernels were not found; set DeviceOptions::kernel_directory");
+    std::string failures;
+    for (const fs::path& path : {fs::path(OZTTGEMM_SOURCE_KERNEL_DIR), fs::path(OZTTGEMM_INSTALL_KERNEL_DIR)}) {
+        const auto bad = mismatch(path);
+        if (bad.empty()) return fs::absolute(path).string();
+        failures += " " + bad;
+    }
+    throw std::runtime_error(
+        "Missing or incompatible ozTTgemm kernels. Rebuild or set DeviceOptions::kernel_directory."
+        " First mismatch in each location:" +
+        failures);
 }
 // Enum values are checked too: a caller can pass any integer through a cast.
 void check_options(const Options& o) {
@@ -108,10 +130,9 @@ Checked validate(const Options& options, std::span<const double> a, std::span<co
     const std::size_t mn = checked_product(m, n);
     if (c_size && *c_size != mn) throw std::invalid_argument("matrix span sizes do not match m, n, k");
     const Checked v{padded(m, 64), padded(n, 64), padded(k, 32), mn};
-    for (auto count : {std::uint64_t(v.mp / 32) * (v.kp / 32), std::uint64_t(v.kp / 32) * (v.np / 32),
-                       std::uint64_t(v.mp / 32) * (v.np / 32)})
-        if (count > std::numeric_limits<std::uint32_t>::max() / 4096u)
-            throw std::invalid_argument("matrix is too large for the device's 32-bit offsets");
+    if (!detail::fits_tile_offsets(v.mp, v.kp) || !detail::fits_tile_offsets(v.kp, v.np) ||
+        !detail::fits_tile_offsets(v.mp, v.np))
+        throw std::invalid_argument("matrix is too large for the device's 32-bit offsets");
     check_values(a, b, m, n, k);
     return v;
 }

@@ -38,14 +38,14 @@ inline constexpr int OZ2_DIGIT_BITS = 20;
 // best), and below that it drops the lower limbs, so a wider b cannot recover elements further down.
 inline constexpr int OZ2_MAXDIGIT = 5;
 // Upper bound on the number of pieces of the reciprocals in the reconstruction (length of the fixed
-// arrays in recon_crt.cpp). The piece counts OZ2_NRP0, NRP1 and NRP2 of the host (moduli.hpp) are at
+// arrays in recon_crt.cpp). The piece counts OZ2_NRP0, NRP1 and NRP2 of the host (moduli_types.hpp) are at
 // most this
 inline constexpr int OZ2_MAXRP = 5;
 // Number of bits of the radix of the 2^12 split in the composition stage (the method fold_first=0.
 // hi = round(P/2^12), lo = P - hi*2^12 in compose.cpp). The host passes the coefficients as
-// A_j = c_j*2^12 mod m and B_j = c_j mod m (OZ2_COMPOSE_SPLIT in split.hpp and coeff_hi of
+// A_j = c_j*2^12 mod m and B_j = c_j mod m (OZ2_COMPOSE_SPLIT in products.hpp and coeff_hi of
 // oz2_product_terms), and the modulus selection counts the bound on the composition sum with this radix
-// (oz2_plan_concat in moduli.hpp). Changing only one side makes the residue silently wrong
+// (oz2_plan_concat in accumulation.hpp). Changing only one side makes the residue silently wrong
 inline constexpr int OZ2_COMPOSE_SPLIT_BITS = 12;
 
 // Numbers of the digit-making modes of the slicer (modslice_digit.cpp) (the per-modulus runtime argument

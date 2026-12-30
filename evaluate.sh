@@ -13,7 +13,7 @@ Usage: ./evaluate.sh {quick|table|phi|all} [options]
   all     Both paper evaluations.
 Options:
   --list                  Print the case list without using a device.
-  --sizes 3520,7040        Table sizes (multiples of 64).
+  --sizes 3520,7040        Table sizes (multiples of 64 up to 32704).
   --formats BF16,BFP8      Table formats (all eight by default).
   --phi-size 14080        Matrix size for the phi experiment.
   --phis 0.5,1,2,4,8       Phi points.
@@ -55,6 +55,8 @@ for arg in "$@"; do
     exec "$build/ozTTgemm_evaluate" --suite "$mode" ${extra[@]+"${extra[@]}"} "$@"
   fi
 done
+# Validate the whole plan before creating an output directory or opening a device.
+count=$("$build/ozTTgemm_evaluate" --suite "$mode" ${extra[@]+"${extra[@]}"} "$@" --list | tail -n +2 | wc -l)
 mkdir -p "$root/evaluation_results"
 out=$(mktemp -d "$root/evaluation_results/$(date +%Y%m%d-%H%M%S)-XXXXXX")
 printf 'Results directory: %s\n' "$out"
@@ -70,7 +72,6 @@ if [[ ${#extra[@]} -gt 0 ]]; then
 else
   # One process per case: the device returns to its idle clock, where it can cool,
   # only when the process that opened it exits. A failed case stops the run.
-  count=$("$build/ozTTgemm_evaluate" --suite "$mode" "$@" --list | tail -n +2 | wc -l)
   for ((i = 0; i < count; i++)); do
     "$build/ozTTgemm_evaluate" --suite "$mode" --output "$out/results.csv" "$@" --case "$i" 2>&1 | tee -a "$out/run.log"
   done

@@ -28,7 +28,7 @@ these measurements.
 ## C++ library
 
 The C++20 library `ozTTgemm` supports both schemes and all eight internal
-formats. Version 0.2.0 keeps the public API and moves input splitting and
+formats. It moves input splitting and
 FP64 assembly to the Tensix vector unit where the precision permits.
 Scheme II can combine digit products in the GEMM kernel and transfer
 the final residues in 16 bits. These decisions depend on the moduli,
@@ -36,9 +36,9 @@ accumulation bounds and available local memory. See the
 [implementation notes](experiments/docs/implementation.md) for the
 14,080 × 14,080 BFP8_b example.
 
-In a [separate run of the C++ library](VALIDATION.md#bfp8_b-timing)
-at that size, the whole device pass took 1,127.48 ms for scheme I and
-657.13 ms for scheme II. Both output hashes matched the research results.
+In a [separate run of ozTTgemm 0.2.1](VALIDATION.md#bfp8_b-timing)
+at that size, the whole device pass took 1,134.65 ms for scheme I and
+657.88 ms for scheme II. Both output hashes matched the research results.
 
 ## Build
 
@@ -46,8 +46,7 @@ Requirements: Linux, a Blackhole device with its driver/hugepages configured,
 GCC with C++20, GNU Make, OpenMP, libquadmath, and a built TT-Metalium tree.
 The implementation is tied to Metalium's low-level API; the version used for
 validation (release `v0.73.1`) is recorded in [VALIDATION.md](VALIDATION.md).
-Paths of the checkout and of the Metalium tree must not contain spaces (the
-Makefile does not quote them).
+Use paths without spaces for the checkout, Metalium tree and build directory.
 
 The host code assumes what was validated: an x86-64 Linux host whose `long double`
 is the 80-bit extended format with a 64-bit significand (the conversion of the
@@ -65,6 +64,10 @@ export ARCH_NAME=blackhole
 make -j2
 ./build/ozTTgemm_example
 ```
+
+Use a dedicated directory for build outputs. The default is `build/`.
+`make clean` removes known outputs only in a directory marked by this build.
+When upgrading an older build, rebuild once or choose a new `BUILD_DIR`.
 
 The example prints `58 64` and `139 154`. Make produces `build/libozTTgemm.a`.
 All eight internal formats are built by default: BF16, FP16, TF32, BFP8, FP8,
@@ -104,8 +107,8 @@ cannot be executed and for failures of the TT-Metalium runtime, and
 `std::bad_alloc` when host memory runs out. The library itself never terminates
 the process and writes nothing to stdout or stderr (TT-Metalium logs as
 configured by its own settings). The constructor of `Context` resolves the kernel
-directory and throws if no kernels are found; the device is opened by the first
-valid call. Keep one `Context` alive for repeated calls to reuse the device.
+directory and checks its contents. The first valid call opens the device.
+Keep one `Context` alive for repeated calls to reuse the device.
 Calls through this library are serialized within a process; coordinate device
 ownership with other applications separately.
 
@@ -211,10 +214,12 @@ device.kernel_directory = "/desired/prefix/share/ozTTgemm/kernels";
 ozTTgemm::Context context(device);
 ```
 
-Default kernel lookup is independent of the process's working directory; an
-explicit relative `kernel_directory` is resolved when the context is created.
-Copying source after building requires a rebuild or an explicit
-`kernel_directory`. Absolute kernel paths are resolved for each context.
+In 0.2.1, the build records a fingerprint of each kernel and shared header.
+A new `Context` checks the files once. The default lookup tries the source tree
+first, then the installation if the source tree is missing or has changed.
+An explicit `kernel_directory` must match, even if another copy is available.
+A relative path is resolved at construction. Keep these files unchanged while
+a context is alive. If you edit them, rebuild the library and relink the program.
 
 ## Library benchmarks
 
@@ -239,14 +244,15 @@ evaluator skips the CPU reference with `--no-reference`.
 
 ```sh
 make test-host
+make test-tools
 make test
 ```
 
-Use the same `FORMATS` setting as the library build when running these targets.
-The first check validates API errors without opening a device; the executable
-still links against Metalium. The second runs small correctness cases against a
-long-double CPU reference, plus one small-output case with a long inner dimension
-that exercises scheme I's K blocking. These checks are not performance benchmarks.
+Use the same `FORMATS` setting as the library build. The first two targets
+link against Metalium and run without a device. They check API errors,
+kernel lookup, evaluation plans and safe cleanup. `make test` runs device
+GEMMs against a long-double CPU reference, including long inner products
+and odd dimensions.
 
 ### Maintainer checks
 
@@ -261,6 +267,8 @@ of the build; [tools/README.md](tools/README.md) describes them and the workflow
 ```
 include/ozTTgemm/ozTTgemm.hpp     public API (the only installed header)
 src/context.cpp               validation, padding, kernel lookup, device lifetime
+src/dimensions.hpp            device offset limit shared with the evaluator
+src/kernel_files.hpp          kernel file fingerprints shared with the build tool
 src/dispatch.cpp              (format, scheme) -> backend
 src/backend_interface.hpp     interface between the two above and the backends
 src/ozaki1.cpp, ozaki2.cpp    one GEMM call of scheme I / II; compiled once per format
@@ -272,16 +280,21 @@ src/backend/*/kernels/        device kernels (compiled by Metalium at run time)
 evaluation/, evaluate.sh      library evaluator
 tests/, examples/             correctness checks, usage example
 docs/sfpu_lemmas.md           proofs for the error-free steps of the triple-float kernels
-tools/                        maintainer checks (not built); tools/validated/ holds the
-                              evaluator results of the last validated revision
+tools/                        kernel inventory generator, checks and reference CSVs
 experiments/                  optimized research drivers, scripts and measurements
 ```
 
+For scheme II, start at [ozaki2.cpp](src/ozaki2.cpp).
+[moduli.hpp](src/backend/ozaki2/moduli.hpp) selects the moduli,
+[plan.hpp](src/backend/ozaki2/plan.hpp) schedules panels and row bands, and
+[stages.hpp](src/backend/ozaki2/stages.hpp) collects the four program builders.
+The headers for slicing, matrix products, composition and reconstruction
+follow that execution order.
+
 In `src/backend/`, the directory names the scope, so file names carry no scheme
 prefix (`ozaki1/plan.hpp`, `ozaki2/plan.hpp`). Host headers are `.hpp`; kernel
-sources are `.cpp` with `.h` headers. Every file starts with a comment that says
-what it provides; the kernels document the numerical and hardware reasoning in
-detail. Host sources are formatted with the `.clang-format` in the repository root;
+sources are `.cpp` with `.h` headers. Kernel comments explain the arithmetic
+and hardware constraints. Host sources are formatted with the `.clang-format` in the repository root;
 the kernels are not reformatted.
 
 ## Origin and license

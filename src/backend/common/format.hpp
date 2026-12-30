@@ -9,7 +9,7 @@
 //                                           and the GEMM accumulates in, and the largest exactly
 //                                           representable integer
 //   Oz1Param (ozaki1/param.hpp)             per-format parameters of Ozaki scheme I (radix, ...)
-//   OZ2_ROUTES (ozaki2/split.hpp)           the paths of Ozaki scheme II (bounds of the moduli and of the
+//   OZ2_ROUTES (ozaki2/routes.hpp)           the paths of Ozaki scheme II (bounds of the moduli and of the
 //                                           digits, number of digits, default number of moduli)
 // Each backend object is compiled with exactly one macro -DOZ_FMT_<format> (INT8 / FP8 / BF16 / FP16 /
 // FP32 / BFP8 / BFP4 / BFP2; FP32 is the format published as TF32). The same macro is used for both

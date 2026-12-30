@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #pragma once
 // Builder of the multicast matmul program: the partial-product GEMM stage of both Ozaki schemes
-// (gemm_build in ozaki1/gemm.hpp, the GEMM stage in ozaki2/stages.hpp). It sits between slicing and
+// (gemm_build in ozaki1/gemm.hpp, the GEMM stage in ozaki2/gemm.hpp). It sits between slicing and
 // accumulation / composition / reconstruction, and uses the helpers of common/gemm_host.hpp
 // (mcast_reader_args, mcast_writer_args, make_cb, OptConfig).
 //

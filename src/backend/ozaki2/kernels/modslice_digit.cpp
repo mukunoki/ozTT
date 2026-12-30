@@ -23,7 +23,7 @@ constexpr uint32_t DF_U16   = (uint32_t)DataFormat::UInt16;
 // (oz2_split_mode on the host does not assign BAL to the paths with digit bound 15 or more). XMODE=3 can
 // still occur at run time with NRDIG=2 (the balanced 3 digits of BFP4), so the static_assert below
 // only forbids the combination with the 5-digit configuration; that the FP16 path has no BAL modulus is
-// checked by the host (build_slice in stages.hpp).
+// checked by the host (build_slice in slice.hpp).
 static_assert(!OUT_HALF || NRDIG <= 2, "the binary16 output is used only on the 2-digit splitting path");
 constexpr uint32_t MAXS = OZ2_MAXS;   // digit_limits.h
 static_assert(S <= MAXS, "the number of moduli exceeds the size of the fixed arrays");

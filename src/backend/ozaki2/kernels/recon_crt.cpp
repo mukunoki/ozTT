@@ -38,7 +38,7 @@
 //   12 bits: the upper limit of the moduli is 4096, on the digit-32 paths (BF16, FP16, TF32, BFP8).
 //   k_i is a representative of the residue class of r_i*y_i, not necessarily the symmetric residue:
 //   the input of its ModRound can exceed 2^22, so |k_i| can exceed floor(m/2) by 1 (the bound
-//   oz2_crt_k_bound in ozaki2/moduli.hpp, which the host also uses to count the small fragments in
+//   oz2_crt_k_bound in ozaki2/crt.hpp, which the host also uses to count the small fragments in
 //   oz2_choose_small_tail).) The term therefore splits
 //   into "NRP exact FP32 scalars", which are added into the triple-float one at a time. Each addition
 //   (tfAddS / tfAddSmall in sfpu_tf_proc.h) keeps the upper two limbs error-free and rounds only the
@@ -47,7 +47,7 @@
 //   NOTE: 12 + 12 = 24 is exactly the width of the FP32 significand; there is no slack. Raising the
 //   upper limit of the moduli above 4096, or widening the fragments beyond 12 bits, puts a rounding
 //   into this product and breaks the assumption. If either is changed, review OZ2_RGRAN and the
-//   decomposition in ozaki2/moduli.hpp as well.
+//   decomposition in ozaki2/crt.hpp as well.
 //   The exceptions are the last fragment of the one-pass configuration (rp0) and of the second pass
 //   (rp2): only there, all 24 bits are used to gain width (the product itself is rounded, but that
 //   position is already small enough).
@@ -123,7 +123,7 @@ constexpr uint32_t CPROBE = get_compile_time_arg_val(C_PROBE);
 // (m <= 65; confirmed by an exhaustive check). The following r*y_i ((m/2+2)(m-1) < 2^22) is inside the
 // general guarantee of ModRound, so k_i is the symmetric residue for these moduli.
 // The other paths pass 0 (the branch disappears at compile time). On the host side see
-// recon_make_kernels in ozaki2/stages.hpp.
+// recon_make_kernels in ozaki2/recon.hpp.
 constexpr uint32_t RAWMASK = get_compile_time_arg_val(C_RAWMASK);
 constexpr uint32_t MAXS = OZ2_MAXS;     // upper limits shared with the host (digit_limits.h)
 constexpr uint32_t MAXRP = OZ2_MAXRP;
@@ -132,7 +132,7 @@ static_assert(NRP <= MAXRP, "the number of reciprocal fragments exceeds the size
 constexpr uint32_t I32 = (uint32_t)DataFormat::Int32, F32 = (uint32_t)DataFormat::Float32;
 // All per-modulus constants are passed as runtime arguments (bit patterns of float). The layout is
 // defined only by crt_* in ozaki2/kernels/recon_args.h; the host (recon_set_args in
-// ozaki2/stages.hpp) and load_crt_constants below build the indices with the same functions.
+// ozaki2/recon.hpp) and load_crt_constants below build the indices with the same functions.
 // The final multiplication by KM and the multiplication that undoes the normalization scales are
 // done by recon_writer.cpp.
 
@@ -150,7 +150,7 @@ constexpr uint32_t I32 = (uint32_t)DataFormat::Int32, F32 = (uint32_t)DataFormat
 // preserved, and the excess over the symmetric residue is |d|*2^-23 < 1 (see the note on ModRound in
 // sfpu_tf_proc.h). For all selectable moduli up to the upper limit of the path and all coefficients
 // y (if the set is changed, y_i can become any value in 1..m_i-1 that is coprime to m_i),
-// |k| <= floor(m/2)+1 (oz2_crt_k_bound in ozaki2/moduli.hpp) has been confirmed by an exhaustive
+// |k| <= floor(m/2)+1 (oz2_crt_k_bound in ozaki2/crt.hpp) has been confirmed by an exhaustive
 // check (for odd moduli there are combinations that exceed floor(m/2) by 1). This is the bound that
 // keeps the products with the 12-bit fragments exact (see the top of this file).
 // The decoding of the two planes (the first two above) is not executed on the digit-split paths (the
@@ -208,7 +208,7 @@ ALWI void load_crt_constants(CrtConstants& c) {
 // Residue input: the symmetric residue reduced by the composition stage is used as is (|r_i| <= m/2,
 // which is 2048 even at the upper limit 4096 of the moduli; it is exact in FP32. The final ModRound
 // of compose.cpp receives a sum below 2^22, which the modulus selection of the host guarantees with
-// compose_sum in ozaki2/moduli.hpp, so there the symmetric residue holds). For the GEMM output of a
+// compose_sum in ozaki2/accumulation.hpp, so there the symmetric residue holds). For the GEMM output of a
 // one-digit modulus, the caller looks at RAWMASK and applies ModRound.
 ALWI void load_residue_fp32() {
     cb_wait_front(cb_in, 1);
@@ -339,7 +339,7 @@ ALWI void clear_accumulator() {
 //       and the relative error of C becomes about 2^-24. This happens in both the one-pass and the
 //       two-pass configuration.
 // Both occur only for elements where 1/2 - |frac| is smaller than the magnitude of a1 (2^-25 to
-// 2^-18). The margin guaranteed by the window condition (OZ2_WIN_EPS in ozaki2/moduli.hpp) is about
+// 2^-18). The margin guaranteed by the window condition (OZ2_WIN_EPS in ozaki2/moduli_types.hpp) is about
 // 2^-31.4, so elements at the edge of the window (for example a constant input, whose elements all
 // equal the row and column maxima) can reach it. The smallest margin of the default moduli sets is
 // 1.5e-7 bit for BF16 (K=12096; 1/2 - |frac| >= about 2^-24; examined for K = 32..16384 in steps of

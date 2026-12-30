@@ -11,7 +11,7 @@
 # Environment (as in the Makefile):
 #   TT_BUILD         Metalium build directory (default $TT_METAL_HOME/build_Release,
 #                    then /tt-metal/build_Release)
-#   OBJ              directory for objects and logs; previous logs are removed
+#   OBJ              parent for a fresh directory of objects and logs
 #                    (default: a temporary directory that is removed at exit)
 #   CXX, CXXFLAGS    compiler and optimization flags (g++, -O3 -DNDEBUG)
 set -uo pipefail
@@ -23,7 +23,10 @@ TB=${TT_BUILD:-${TT_METAL_HOME:-/tt-metal}/build_Release}
   { echo "hostcc.sh: Metalium headers not found under $TB (set TT_BUILD or TT_METAL_HOME)" >&2; exit 2; }
 CXX=${CXX:-g++}
 CXXFLAGS=${CXXFLAGS:--O3 -DNDEBUG}
-if [[ -n ${OBJ:-} ]]; then mkdir -p -- "$OBJ" && obj=$(cd -- "$OBJ" && pwd) || exit 2; rm -f -- "$obj"/*.log
+if [[ -n ${OBJ:-} ]]; then
+  mkdir -p -- "$OBJ" || exit 2
+  obj=$(mktemp -d "$(realpath -- "$OBJ")/hostcc.XXXXXXXX") || exit 2
+  echo "hostcc: outputs in $obj"
 else obj=$(mktemp -d) || exit 2; trap 'rm -rf -- "$obj"' EXIT; fi
 
 # The Makefile's flags (LOCAL_CPPFLAGS, METAL_CPPFLAGS, WARNINGS, REQUIRED_CXXFLAGS).
@@ -44,6 +47,9 @@ compile() {  # compile NAME SOURCE [FLAGS...]
     echo "$name rc=$?" >> "$obj/rc.txt" ) &
 }
 cd "$root"
+if [[ $what == all ]]; then
+  make -s BUILD_DIR="$obj" "$obj/kernel_manifest.inc" || exit 2
+fi
 for sch in 1 2; do
   [[ $what == all || $what == "$sch" ]] || continue
   for f in $formats; do

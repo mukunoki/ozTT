@@ -4,10 +4,12 @@
 // of src/evaluation_hooks.hpp enabled, checks the result against a Dot2 reference and
 // an optional CPU DGEMM, and writes one CSV row per case. See evaluation/README.md.
 #include <ozTTgemm/ozTTgemm.hpp>
+#include "dimensions.hpp"
 #include "evaluation_hooks.hpp"
 #include "numerics.hpp"
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <chrono>
 #include <dlfcn.h>
 #include <filesystem>
@@ -19,6 +21,7 @@
 #include <mutex>
 #include <numeric>
 #include <optional>
+#include <set>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -63,12 +66,30 @@ double number(const std::string& text, double low, double high) {
 unsigned size(const std::string& text) {
     const double v = number(text, 64, 32768);
     if (std::floor(v) != v || unsigned(v) % 64) throw std::invalid_argument("sizes must be multiples of 64");
+    if (!ozTTgemm::detail::fits_tile_offsets(unsigned(v), unsigned(v)))
+        throw std::invalid_argument("size is too large for the device's 32-bit offsets");
     return unsigned(v);
+}
+template <class T>
+void require_unique(const std::vector<T>& values, const std::string& key) {
+    if (std::set<T>(values.begin(), values.end()).size() != values.size())
+        throw std::invalid_argument("duplicate value in " + key);
+}
+// The plan and results share a case key. Keep distinct input doubles distinct
+// even when the timing and accuracy columns are printed at lower precision.
+std::string phi_text(double value) {
+    char buf[64];
+    const auto [end, error] = std::to_chars(buf, buf + sizeof(buf), value);
+    if (error != std::errc{}) throw std::runtime_error("cannot format phi");
+    return {buf, end};
 }
 Config args(int argc, char** argv) {
     Config c;
+    std::set<std::string> lists;
     for (int i = 1; i < argc; ++i) {
         const std::string key = argv[i];
+        if ((key == "--sizes" || key == "--formats" || key == "--phis") && !lists.insert(key).second)
+            throw std::invalid_argument("repeated option: " + key);
         auto value = [&] {
             if (++i == argc) throw std::invalid_argument("missing value for " + key);
             return std::string(argv[i]);
@@ -78,11 +99,13 @@ Config args(int argc, char** argv) {
         else if (key == "--sizes") {
             c.sizes.clear();
             for (auto& s : split(value())) c.sizes.push_back(size(s));
+            require_unique(c.sizes, key);
         } else if (key == "--phi-size")
             c.phi_size = size(value());
         else if (key == "--phis") {
             c.phis.clear();
             for (auto& s : split(value())) c.phis.push_back(number(s, 0, 16));
+            require_unique(c.phis, key);
         } else if (key == "--formats") {
             const auto all = c.formats;
             c.formats.clear();
@@ -96,6 +119,7 @@ Config args(int argc, char** argv) {
                     }
                 if (!found) throw std::invalid_argument("unknown format: " + name);
             }
+            require_unique(c.formats, key);
         } else if (key == "--repeats") {
             const double v = number(value(), 1, 100);
             if (v != std::floor(v)) throw std::invalid_argument("repeats must be an integer");
@@ -372,7 +396,7 @@ void list(const std::vector<Case>& plan) {
     std::cout << "suite,n,scheme,format,phi,slices,max_moduli,fixed_bits,passes\n";
     for (const auto& c : plan)
         std::cout << c.suite << ',' << c.n << ',' << scheme(c.options.scheme) << ','
-                  << ozTTgemm::format_name(c.options.format) << ',' << c.phi << ',' << c.options.slices << ','
+                  << ozTTgemm::format_name(c.options.format) << ',' << phi_text(c.phi) << ',' << c.options.slices << ','
                   << c.options.max_moduli << ',' << c.bits << ',' << passes(c.options) << '\n';
 }
 }  // namespace
@@ -410,7 +434,7 @@ int main(int argc, char** argv) {
         for (const auto& task : plan) {
             if (task.n != current_n || task.phi != current_phi) {
                 std::cout << (cfg.reference ? "Generating input and Dot2 reference" : "Generating input")
-                          << " for n=" << task.n << " phi=" << task.phi << std::endl;
+                          << " for n=" << task.n << " phi=" << phi_text(task.phi) << std::endl;
                 paper_eval::inputs(a, b, task.n, task.phi);
                 c.resize(a.size());
                 if (cfg.reference) paper_eval::reference_gemm(a, b, task.n, task.n, task.n, hi, lo);
@@ -419,7 +443,7 @@ int main(int argc, char** argv) {
                 current_phi = task.phi;
             }
             std::cout << "Evaluating " << task.suite << ' ' << task.n << ' ' << scheme(task.options.scheme) << '-'
-                      << ozTTgemm::format_name(task.options.format) << " phi=" << task.phi
+                      << ozTTgemm::format_name(task.options.format) << " phi=" << phi_text(task.phi)
                       << " passes=" << passes(task.options) << std::endl;
             monitor.cool(cfg.cooldown, cfg.timeout);
             const double temperature = monitor.temperature();
@@ -473,7 +497,7 @@ int main(int argc, char** argv) {
                                      : accuracy.ebits >= cpu_bits ? "yes"
                                                                   : "no";
             csv << task.suite << ',' << task.n << ',' << scheme(task.options.scheme) << ','
-                << ozTTgemm::format_name(task.options.format) << ',' << task.phi << ','
+                << ozTTgemm::format_name(task.options.format) << ',' << phi_text(task.phi) << ','
                 << (cfg.warmup > 0 ? "steady" : "quick") << ',' << (cfg.reference ? "Dot2" : "none") << ','
                 << info.slices << ',' << info.integer_bits << ',' << info.moduli << ',' << info.reconstruction_passes
                 << ',' << settings.partial_products << ',' << settings.bandwidth;

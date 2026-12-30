@@ -13,7 +13,7 @@
 // *_COUNT entries indexed by the names of these tables, and the kernels read by the enum names, so
 // changing the layout only requires an edit here.
 // The compile-time arguments of the reader and the writer (ReaderWriterCT below) follow the
-// TensorAccessorArgs, so the host fills them by name with append_rw_ct in ozaki2/stages.hpp. The CB
+// TensorAccessorArgs, so the host fills them by name with append_rw_ct in ozaki2/recon.hpp. The CB
 // indices are also placed here, and the host and the kernels look them up by the same names.
 // The tables of the slice stage and the composition stage are in args.h, and the upper limits shared
 // by both sides are in digit_limits.h.
@@ -24,7 +24,7 @@
 
 namespace recon_args {
 
-// --- CB indices (created by recon_make_cbs on the host (ozaki2/stages.hpp); used by the reader, the
+// --- CB indices (created by recon_make_cbs on the host (ozaki2/recon.hpp); used by the reader, the
 //     compute kernel and the writer) ---------------------------------------------------------------
 constexpr uint32_t CB_IN     = 0;    // per-modulus input (residue or GEMM output); S tiles per output tile
 constexpr uint32_t CB_MASK   = 1;    // the 2 masks that split the sign-magnitude value (INT8 path only;
@@ -102,13 +102,13 @@ enum Writer : uint32_t {
 enum ReconRole : uint32_t { ROLE_SINGLE = 0, ROLE_TWO_FINAL = 1, ROLE_TWO_FIRST = 2 };
 
 // --- Compile-time arguments of the reader and the writer (after the TensorAccessorArgs) ---
-// Both take the same three in the same order. The number of TensorAccessorArgs differs per side, so
+// Both take the same four in the same order. The number of TensorAccessorArgs differs per side, so
 // each side counts from its own next_compile_time_args_offset().
 // The meaning of CT_FINAL_OR_SHARE differs per side, so the kernels receive it under different
 // names: the writer (FINAL) is passed "whether this pass is the final pass that assembles FP64", and
 // the reader (SHARE) is passed "whether it takes the first part of the assembly (in the first pass
 // of the two-pass configuration, of the conversion to 128-bit fixed point)". The host passes
-// SHARE = 1 in every pass of every configuration (recon_make_kernels in ozaki2/stages.hpp) and
+// SHARE = 0 for SFPU assembly and 1 otherwise (recon_make_kernels in ozaki2/recon.hpp), and
 // FINAL = 1 in every pass but the first of two (ReconPassShape::FINAL in the same file).
 enum ReaderWriterCT : uint32_t {
     // Writer: whether this is the final pass that assembles FP64. Reader: whether it takes the first
@@ -129,7 +129,7 @@ enum CrtCT : uint32_t {
     C_NRP,           // number of reciprocal fragments
     C_NSMALL_FRAG,   // how many of the trailing reciprocal fragments are added with tfAddSmall (the
                      // host derives it from the fragment magnitudes; oz2_choose_small_tail in
-                     // ozaki2/moduli.hpp)
+                     // ozaki2/crt.hpp)
     C_PROBE,         // diagnostic (not used by the library; always 0): CPROBE 0..2
     C_RAWMASK,       // if the bit of modulus i is set, its input is a GEMM output that did not pass
     C_FAST_CRT,

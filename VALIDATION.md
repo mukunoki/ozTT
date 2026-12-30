@@ -1,7 +1,7 @@
 # Library validation record
 
-These results cover the public C++ API in ozTTgemm 0.2.0. The standalone
-research drivers have a [separate measurement record](experiments/docs/reproducibility.md).
+These checks cover the public C++ API in ozTTgemm 0.2.1 unless indicated
+otherwise. The standalone research drivers have a [separate measurement record](experiments/docs/reproducibility.md).
 
 ## Environment
 
@@ -12,28 +12,40 @@ The build used GCC 12.3.0 and TT-Metalium v0.73.1
 Host compilation covered both schemes and all eight formats. The host tests
 and a staged installation also ran without opening the device.
 
-## Planning checks
+## Changes checked against v0.2.0
 
-The host planner was compared with the original release. All 24 scheme I
-dumps matched. Across 1,712 scheme II cases the precision, selected moduli,
-panel shapes and scaling decisions were unchanged. Composition and memory
-planning changed as expected. For 76 tested combinations of a problem and
-a device memory budget, the new plan needed fewer row bands or fit a budget
-that the old plan exceeded. No case needed more bands.
+* All 56 planner outputs for both schemes and all eight formats matched byte for
+  byte. All 56 device source files and headers had identical preprocessing tokens.
+* `make test-tools` checked a relocated kernel tree, a missing header and
+  a same-length edit. It also checked the size limit, duplicate arguments,
+  precision of the phi labels and preservation of unrelated build files.
+  A separate check rejected an explicit path to the v0.2.0 kernel tree.
+* On this Metalium version the host build was warning-free. Device JIT
+  compilation still reports deprecated destination-register, tile-transfer
+  and copy APIs, and an unused accessor in some kernel variants.
+
+```sh
+tools/check_kernels.sh v0.2.0
+tools/plan_dump/compare.sh v0.2.0
+```
 
 ## Numerical checks
 
 * `make test` passed all 52 cases. The 50 comparisons with a long-double
-  reference covered
-  odd dimensions, scaling, cancellation, two-pass reconstruction, K blocking
+  reference covered odd dimensions, scaling, cancellation, two-pass
+  reconstruction, K blocking
   and a case requiring the panel planner to try a smaller divisor. The BFP8_b
   cases with a 33 × 49 output exercise long inner products with K of 14,080
   and 14,079. Additional checks cover overlapping input and output and a
   modulus limit too small for the requested precision.
+* An application linked through the installed pkg-config file used an explicit
+  kernel directory and ran eight rectangular products. These covered both
+  schemes with BFP8 and scheme II with BFP4 and BFP2. All relative Frobenius
+  errors against long-double products were below 5 × 10⁻¹⁷.
 * `./evaluate.sh quick --no-cpu` ran 25 cases with a compensated Dot2 reference.
   Parameters, effective bits and output hashes matched the
   [quick regression data](tools/validated/quick.csv).
-* The table sweep covers 3,520, 7,040 and 14,080 square matrices across
+* The v0.2.0 table sweep covered 3,520, 7,040 and 14,080 square matrices across
   eight formats and two schemes. The library checks that replaying the
   complete sequence produces the same output as running the phases separately.
   The independent comparison below checks the parameter choices and a hash
@@ -42,7 +54,7 @@ that the old plan exceeded. No case needed more bands.
   skipped recomputing the CPU reference. Its timings are for testing only.
 
 ```sh
-make -j4 all evaluation test-host
+make -j4 all evaluation test-host test-tools
 make test
 ./evaluate.sh quick --no-cpu
 python3 tools/compare_results.py tools/validated/quick.csv evaluation_results/QUICK_RUN/results.csv
@@ -62,13 +74,18 @@ hashes and numerical parameters matched the research measurements.
 
 | Scheme | Parameters | Partial products | Whole pass (ms) | Effective TFLOPS |
 |---|---|---:|---:|---:|
-| I | 10 slices | 55 | 1,127.48 | 4.951 |
-| II | 54 integer bits, 14 moduli, one pass | 30 | 657.13 | 8.496 |
+| I | 10 slices | 55 | 1,134.65 | 4.920 |
+| II | 54 integer bits, 14 moduli, one pass | 30 | 657.88 | 8.486 |
 
 ```sh
 ./evaluate.sh table --sizes 14080 --formats BFP8 --no-reference
 python3 tools/compare_results.py --research tools/validated/bfp8-14080.csv
 ```
+
+A run of v0.2.0 on the same board with the same settings gave 4.967 and
+8.352 effective TFLOPS for schemes I and II, respectively. Both output
+hashes matched across versions. One run per version gives a regression
+check, with insufficient data to infer a change in performance.
 
 The evaluator cooled the device to 60 °C or below before each case,
 warmed up until the clock settled, and used three timed repetitions.
@@ -79,6 +96,13 @@ option skips Dot2 and CPU DGEMM, so the CSV leaves their accuracy fields
 unavailable. This timing run alone cannot establish accuracy on other inputs.
 
 ## Earlier regression data
+
+The v0.2.0 host planner was compared with the original release. All 24 scheme I
+dumps matched. Across 1,712 scheme II cases the precision, selected moduli,
+panel shapes and scaling decisions were unchanged. Composition and memory
+planning changed as expected. For 76 tested combinations of a problem and
+a device memory budget, the v0.2.0 plan needed fewer row bands or fit a budget
+that the old plan exceeded. No case needed more bands.
 
 The files `tools/validated/{all,quick,subset}.csv` and
 `evaluation/library_reference.csv` retain the original regression targets.

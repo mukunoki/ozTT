@@ -1,14 +1,14 @@
 # Maintainer tools
 
-Checks used while the library was cleaned up for distribution, kept so that a
-later change can be validated the same way. Nothing here is part of the
-library build or installation; the Makefile does not use this directory.
-The programs need GNU bash, Python 3, git and (for the compile checks) GCC and
-a built TT-Metalium tree, but no device: run them inside the Metalium
-container, or on any host that has a Metalium build directory. The compile
-checks find it as the Makefile does: `TT_BUILD`, else
-`$TT_METAL_HOME/build_Release`, else `/tt-metal/build_Release` (the
-container's path).
+The build compiles `kernel_manifest.cpp` to generate `kernel_manifest.inc`
+from the kernel paths in [SOURCE_MAP.tsv](../SOURCE_MAP.tsv). Update that
+inventory when adding or removing a kernel or a kernel header. The same list
+drives `make install`. The file fingerprints detect stale and incomplete copies.
+
+The optional maintainer checks run without a device. They use Bash,
+Python 3 and Git. Compilation also needs GCC and a built TT-Metalium tree.
+The checks look for the build in `TT_BUILD`, `$TT_METAL_HOME/build_Release`
+and `/tt-metal/build_Release`, in that order.
 
 ```sh
 export TT_METAL_HOME=/path/to/tt-metal     # or TT_BUILD=/path/to/build_Release
@@ -50,8 +50,9 @@ Compiles (without linking) every translation unit that the Makefile builds:
 parallel, with the Makefile's flags plus `-Wall -Wextra
 -Wno-missing-field-initializers`. It prints the exit status of every unit and
 every diagnostic; the result is clean when every unit compiles with no output.
-`OBJ` names a directory for objects and logs (default: temporary; previous
-`.log` files in it are removed first), `CXX` and `CXXFLAGS` override the
+Set `OBJ` to keep the objects and logs in a new `hostcc.*` directory under
+that path. The default temporary directory is removed on exit.
+`CXX` and `CXXFLAGS` override the
 compiler and optimization flags (`g++`, `-O3 -DNDEBUG`, as in the Makefile).
 `tools/hostcc.sh 1` or `2` compiles only one scheme's drivers.
 
@@ -70,11 +71,10 @@ part. "Identical" means that every one of the 56 outputs (2 schemes x 8
 formats x 3 or 4 parts) of the working tree is byte-for-byte equal to the
 baseline's, so the host change did not alter any planning decision; the device
 kernels, which the dumps do not run, are checked separately. A differing output
-is listed with its first lines of the diff. The work directory is temporary and
-removed at exit; set `OUT` to keep it: its `base/`, `bin/` and `out/` are
-emptied at the start of every run, so a stale binary or output never stands in
-for a failed build (a build fails when the compiler's exit status is nonzero
-or no executable results). The link needs `lib/libspdlog.a` from the Metalium
+is listed with its first lines of the diff. Set `OUT` to keep the work in a
+fresh `plan_dump.*` directory under that path. The script prints its location.
+Each run gets its own `base/`, `bin/` and `out/`. Without `OUT`, the temporary
+directory is removed on exit. The link needs `lib/libspdlog.a` from the Metalium
 build directory and `libquadmath`; no device library is used. `JOBS` limits
 parallel builds and runs (default 16; a positive integer). A full comparison
 takes about a minute on a 64-core host (9 CPU minutes); the outputs are about

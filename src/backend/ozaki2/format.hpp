@@ -3,7 +3,7 @@
 // Ozaki scheme II: the values of the format this translation unit is compiled for (host
 // side). The format is selected by one macro -DOZ_FMT_<format> (common/format.hpp provides
 // OZ_FMT and OZ_FMT_ID); the scheme II specific values are the path OZ2_PARAM from the
-// table in split.hpp. moduli.hpp, plan.hpp and stages.hpp include this header.
+// table in routes.hpp. moduli.hpp, plan.hpp and stages.hpp include this header.
 //
 // INT8 carries each residue as it is (sign-magnitude UInt8), so its moduli are at most
 // 255. The other seven formats split the symmetric residue into digits
@@ -15,7 +15,7 @@
 #include <algorithm>
 #include <cstdint>
 #include "common/format.hpp"
-#include "ozaki2/split.hpp"
+#include "ozaki2/routes.hpp"
 
 namespace ozTTgemm::detail::OZTTGEMM_BACKEND_NS {
 

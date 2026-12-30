@@ -154,7 +154,7 @@ ALWI void oz2_digits_pop() { cb_pop_front(cb_dhi, OZ2_NDIGIT - 1); cb_pop_front(
 // What is guaranteed is therefore "the residue class is correct and |r| <= floor(m/2)+1", not the
 // symmetric residue itself. What the following stages rely on is |r| <= 127 on the INT8 path (7 bits
 // of sign-magnitude; m <= 255 gives the symmetric residue, see above) and, on the digit-splitting
-// paths, that the digits fit within the bound (digit_bound in the path table OZ2_ROUTES of split.hpp).
+// paths, that the digits fit within the bound (digit_bound in the path table OZ2_ROUTES of routes.hpp).
 // The excess of 1 occurs only for the large moduli where |S| exceeds 2^22 (paths such as BF16), and
 // even with that excess the digits fit within 32.
 // The residue class and the digit bounds have been verified for every modulus up to the bound of each

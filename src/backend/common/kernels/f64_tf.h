@@ -55,7 +55,7 @@
 //     accumulated rounding is, in relative terms, at most about (p+1)*2^-64 for radix^-(p+1) of scheme I
 //     (p slices; the radix is divided p+1 times; exact when the radix is a power of two; recon_scale in
 //     ozaki1/plan.hpp) and about (s-1)*2^-64 for KM = prod m_i * 2^-2b of scheme II (the moduli are
-//     multiplied s-1 times; KMl in ozaki2/moduli.hpp), i.e. several bits below 2^-53 for the
+//     multiplied s-1 times; KMl in ozaki2/moduli_types.hpp), i.e. several bits below 2^-53 for the
 //     configurations of the library. W is not the original constant itself.
 //
 // Scope of application (to be satisfied by the caller)
@@ -390,7 +390,7 @@ inline uint64_t a128_frac_to_f64(A128 a, int32_t g, uint32_t Whi, uint32_t Wlo, 
     //     about 2^-25 (when a1 = -2^-30 comes on top of a0 = exactly -1/2, the output stays off by 1
     //     from the true frac 1/2 - 2^-30, and C differs by M*2^-2b*tau_A*tau_B), and a0 - 1 for a0 in
     //     (1/4,1/2) is not exact in FP32 either (frac is rounded by 2^-25). The margin guaranteed by the
-    //     window condition (OZ2_WIN_EPS in ozaki2/moduli.hpp) is only 1/2 - |frac| >= about 2^-31.4, so
+    //     window condition (OZ2_WIN_EPS in ozaki2/moduli_types.hpp) is only 1/2 - |frac| >= about 2^-31.4, so
     //     both can happen for elements at the edge of the window.
     //     The 128-bit fixed point (LSB 2^-124) is far finer than the margin, and adding or subtracting
     //     1 is exact as well.

@@ -10,6 +10,9 @@
 TT_METAL_HOME ?= /tt-metal
 TT_BUILD ?= $(TT_METAL_HOME)/build_Release
 BUILD_DIR ?= build
+ifeq ($(strip $(BUILD_DIR)),)
+$(error BUILD_DIR must not be empty)
+endif
 PREFIX ?= /usr/local
 DESTDIR ?=
 FORMATS ?= BF16 FP16 TF32 BFP8 FP8 INT8 BFP4 BFP2
@@ -62,13 +65,18 @@ BACKENDS := $(foreach f,$(FORMATS),$(foreach s,1 2,$(BUILD_DIR)/ozaki$(s)_$(name
 OBJECTS := $(BUILD_DIR)/context.o $(BUILD_DIR)/dispatch.o $(BACKENDS)
 CONFIG := $(BUILD_DIR)/.build-config
 FORMAT_HEADER := $(BUILD_DIR)/formats.inc
+# Use the tracked inventory so a missing kernel fails the build and local
+# scratch files never enter the installation.
+KERNEL_FILES := $(sort $(shell awk '$$1 ~ "^src/backend/[^/]+/kernels/" {print $$1}' SOURCE_MAP.tsv))
+KERNEL_MANIFEST := $(BUILD_DIR)/kernel_manifest.inc
+KERNEL_TOOL := $(BUILD_DIR)/kernel_manifest
 # Installed as they are laid out here, so that the links between them keep working.
 DOCS := LICENSE NOTICE README.md ORIGIN.md SOURCE_MAP.tsv VALIDATION.md
 DOCS_SUBDIR := docs/sfpu_lemmas.md
 # Quote values written to the build signature, including literal quotes in flags.
 quote = '$(subst ','"'"',$(1))'
 
-.PHONY: all library example evaluation test test-host install clean help print-cflags print-libs print-kernel-dir check-metal FORCE
+.PHONY: all library example evaluation test test-host test-tools install clean help print-cflags print-libs print-kernel-dir check-metal FORCE
 all: library example
 library: $(LIBRARY)
 example: $(BUILD_DIR)/ozTTgemm_example
@@ -76,6 +84,8 @@ evaluation: $(BUILD_DIR)/ozTTgemm_evaluate
 
 test-host: $(BUILD_DIR)/ozTTgemm_test
 	"$(BUILD_DIR)/ozTTgemm_test" --host-only
+test-tools: $(BUILD_DIR)/ozTTgemm_test $(BUILD_DIR)/ozTTgemm_evaluate
+	MAKEFLAGS= bash tests/maintenance.sh "$(BUILD_DIR)" "$(firstword $(FORMATS))"
 test: $(BUILD_DIR)/ozTTgemm_test
 	"$(BUILD_DIR)/ozTTgemm_test"
 
@@ -86,7 +96,7 @@ $(BUILD_DIR):
 # its contents differ. make -n executes none of these recipes.
 FORCE:
 $(CONFIG): FORCE | $(BUILD_DIR)
-	@{ printf '%s\n' $(call quote,$(COMPILE)) $(call quote,$(AR)) \
+	@{ echo 'ozTTgemm build directory'; printf '%s\n' $(call quote,$(COMPILE)) $(call quote,$(AR)) \
 	    $(call quote,$(LDFLAGS) $(METAL_LIBS) $(LDLIBS)) \
 	    $(call quote,$(abspath src/backend)) $(call quote,$(PREFIX)); \
 	    $(CXX) --version | head -n 1; } > "$@.tmp"
@@ -102,7 +112,15 @@ check-metal:
 	@test -f "$(TT_BUILD)/lib/libtt_metal.so" || \
 	    { echo 'Built libtt_metal.so not found under TT_BUILD/lib.' >&2; exit 2; }
 
-$(BUILD_DIR)/context.o: src/context.cpp $(CONFIG) | check-metal
+$(KERNEL_TOOL): tools/kernel_manifest.cpp src/kernel_files.hpp Makefile | $(BUILD_DIR)
+	$(CXX) -std=c++20 -O2 -Isrc $< -o "$@"
+
+# FORCE also detects a changed file list. Unchanged contents keep their mtime.
+$(KERNEL_MANIFEST): $(KERNEL_TOOL) $(KERNEL_FILES) FORCE
+	@cd src/backend && "$(abspath $(KERNEL_TOOL))" $(KERNEL_FILES:src/backend/%=%) > "$(abspath $@).tmp"
+	@if cmp -s "$@.tmp" "$@"; then rm -f "$@.tmp"; else mv "$@.tmp" "$@"; fi
+
+$(BUILD_DIR)/context.o: src/context.cpp $(CONFIG) $(KERNEL_MANIFEST) | check-metal
 	$(COMPILE) -DOZTTGEMM_SOURCE_KERNEL_DIR='"$(abspath src/backend)"' \
 	    -DOZTTGEMM_INSTALL_KERNEL_DIR='"$(abspath $(PREFIX)/share/ozTTgemm/kernels)"' \
 	    -MMD -MP -MF "$(@:.o=.d)" -MT "$@" -c "$<" -o "$@"
@@ -155,9 +173,8 @@ install: $(LIBRARY) $(BUILD_DIR)/ozTTgemm.pc
 	install -m 644 include/ozTTgemm/ozTTgemm.hpp "$(DESTDIR)$(PREFIX)/include/ozTTgemm/"
 	install -m 644 $(DOCS) "$(DESTDIR)$(PREFIX)/share/ozTTgemm/"
 	install -m 644 $(DOCS_SUBDIR) "$(DESTDIR)$(PREFIX)/share/ozTTgemm/docs/"
-	@for part in common ozaki1 ozaki2; do \
-	    dir="$(DESTDIR)$(PREFIX)/share/ozTTgemm/kernels/$$part/kernels"; \
-	    install -d "$$dir" && cp -R "src/backend/$$part/kernels/." "$$dir/" || exit; \
+	@for file in $(KERNEL_FILES); do \
+	    install -D -m 644 "$$file" "$(DESTDIR)$(PREFIX)/share/ozTTgemm/kernels/$${file#src/backend/}" || exit; \
 	done
 
 print-cflags:
@@ -171,6 +188,7 @@ help:
 	    'make library                static library only' \
 	    'make evaluation             optional paper evaluator' \
 	    'make test-host              input validation without a device' \
+	    'make test-tools             kernel, evaluator and cleanup checks without a device' \
 	    'make test                   device correctness checks' \
 	    'make FORMATS="BF16 BFP8"     select internal formats' \
 	    'make PREFIX=/path install   library, headers, kernels, pkg-config metadata' \
@@ -178,7 +196,20 @@ help:
 	    'make print-libs             linker flags for such a program' \
 	    'make clean                  remove generated build files'
 
+# Only unlink known outputs in a directory initialized by this Makefile.
+# Include every backend even when clean is run with a different FORMATS list.
+CLEAN_STEMS := context dispatch example evaluation test \
+    $(foreach fmt,$(SUPPORTED),$(foreach scheme,1 2,ozaki$(scheme)_$(name_$(fmt))))
+CLEAN_FILES := $(addsuffix .o,$(CLEAN_STEMS)) $(addsuffix .d,$(CLEAN_STEMS)) \
+    ozTTgemm_example ozTTgemm_test ozTTgemm_evaluate ozTTgemm.pc libozTTgemm.a libozTTgemm.a.tmp \
+    formats.inc formats.inc.tmp kernel_manifest kernel_manifest.inc kernel_manifest.inc.tmp .build-config.tmp .build-config
 clean:
-	rm -rf -- "$(BUILD_DIR)"
+	@dir=$(call quote,$(BUILD_DIR)); \
+	test -d "$$dir" || exit 0; \
+	if ! grep -Fxq 'ozTTgemm build directory' "$$dir/.build-config" 2>/dev/null; then \
+	    echo "Skipping unrecognized build directory: $$dir" >&2; exit 0; \
+	fi; \
+	for f in $(CLEAN_FILES); do rm -f -- "$$dir/$$f" || exit; done; \
+	if [ "$(abspath $(BUILD_DIR))" != "$(CURDIR)" ]; then rmdir --ignore-fail-on-non-empty -- "$$dir"; fi
 
 -include $(OBJECTS:.o=.d) $(BUILD_DIR)/example.d $(BUILD_DIR)/test.d $(BUILD_DIR)/evaluation.d

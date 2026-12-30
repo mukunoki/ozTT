@@ -191,7 +191,7 @@ constexpr bool radix_is_pow2(uint32_t rdx_bits) { return (rdx_bits & 0x7FFFFFu) 
 // on to, and that is where the approximation is (Add(acc_lo, tmp2, acc_lo) below). Work registers
 // tmp0..2. keep is not touched. v is destroyed.
 //   NL=3 is triple-float, NL=2 is a pair of FP32 (used only by the two-limb reconstruction of scheme II
-//   for a small width b < 24; oz2_recon_limb3 in ozaki2/moduli.hpp).
+//   for a small width b < 24; oz2_recon_limb3 in ozaki2/crt.hpp).
 template <uint32_t NL, class W>
 ALWI void tfAddS(W& w) {
     using namespace dst;
@@ -230,10 +230,10 @@ ALWI void tfAddS(W& w) {
 // As long as eps is chosen sufficiently smaller than the bound on max_t ulp(a0^(t))/2, this bound is
 // the same as for tfAddS.
 // In scheme II the integer part is removed for each modulus, so |a0| < 2 at every step (k_i of ModRound
-// is within floor(m/2)+1 ((a') in the note of ModRound below; oz2_crt_k_bound in ozaki2/moduli.hpp;
+// is within floor(m/2)+1 ((a') in the note of ModRound below; oz2_crt_k_bound in ozaki2/crt.hpp;
 // exceeding the symmetric residue by 1 does not change this bound)) and max_t ulp(a0^(t))/2 <= 2^-24;
 // eps is set to vmax * 2^-30 with vmax the largest term, capped at 1 (oz2_choose_small_tail in
-// ozaki2/moduli.hpp), so eps <= 2^-30 is 6 bits below this bound on ulp(a0)/2 (7 bits below the bound
+// ozaki2/crt.hpp), so eps <= 2^-30 is 6 bits below this bound on ulp(a0)/2 (7 bits below the bound
 // ulp(a0) <= 2^-23, which is how oz2_choose_small_tail counts its margin). The margin is against the
 // maximum of ulp(a0^(t))/2 over the whole accumulation, the quantity in the bound above, and not
 // against the ulp of the current a0, which can be far smaller after cancellation; the bound does not

@@ -220,7 +220,7 @@ static Oz2Compose& compose_for(Oz2Run& r, uint32_t jn) {
 // Issue the GEMMs of the outputs j0..j0+jn-1 (one chunk) of modulus s for every output
 // panel of the band (panel row br, panel column bc, output j). Output j is the sum of the
 // products of the A digit planes a0..a0+g-1 with the B positions b0..b0+g-1, so its inner
-// length is g*K (oz2_product_groups in split.hpp; g = 1 without concatenation). The layout
+// length is g*K (oz2_product_groups in products.hpp; g = 1 without concatenation). The layout
 // of the slice planes follows the overall maxg, so a modulus that is not concatenated is
 // read with g = 1 on the concatenated layout as well. PA: number of digit planes; po:
 // first digit plane of modulus s. A one-digit modulus (raw) writes its GEMM output

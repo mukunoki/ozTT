@@ -1,19 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// Data-movement kernel that reads the input of the slicer (FP64 input version; shared by Ozaki schemes I
-// and II)
-// ---------------------------------------------------------------------------
-// The host sends the FP64 operands as they are (8-byte elements) in tile order.
-// This kernel performs the FP64 -> triple-float conversion and hands the result to the compute kernel.
-// The conversion uses integer operations only: the RISC-V of the device has no FP64 arithmetic unit (even
-// the single-precision F extension is only partly implemented, and there is no double-precision D
-// extension; Blackhole ISA documentation, BabyRISCV/InstructionSet.md), so code written with double would
-// become soft-float (about 76 ns per operation).
+// Input reader for the FP64 slicers of both Ozaki schemes.
+// With RAW=1 the reader double-buffers FP64 tiles and fetches the row or column
+// exponent offsets. The compute kernel does the splitting and normalization.
 //
-// How FP64 is split into a triple-float, and why the normalization can be folded into the exponent, are
-// explained in the shared header common/kernels/f64_tf.h (the reader of Ozaki scheme II uses the same
-// header).
-//
+// The remainder of this description concerns RAW=0. Here the reader converts
+// FP64 to triple-float using integer operations (common/kernels/f64_tf.h).
 // The normalization (per-row / per-column power-of-two scale) is fused here, in the form of adding the
 // integer delta d to the exponent field of the FP64 value. Therefore no tile-wise multiplication by a
 // scale tile (2^-e in FP32) is needed, and there is no constraint that the scale must fit in the
@@ -21,11 +13,8 @@
 // digit alignment, is at most 2^20 in scheme II (the entry condition of sfpu_tf_proc.h), so the limbs
 // fit in FP32 in both).
 //
-// With the compile-time argument SPLIT set, the second half of each tile (512 elements) is split by the
-// writer of the same core (slice_writer.cpp) (slice_f64_split.h). When a single RISC-V does all the
-// splitting, that work determines the time of the slicing stage of scheme I, so sharing it between two
-// RISC-Vs shortens the stage. In scheme II the time is determined by the SFPU operations of the slicer
-// and the writer is a different kernel (modslice_writer.cpp), so SPLIT is not set there.
+// The optional SPLIT path assigns the second half of each tile to the writer
+// (slice_f64_split.h). Both SPLIT and the diagnostic SF path require RAW=0.
 //
 // A soft-float version is kept for comparison (compile-time argument SF). It is written plainly with C
 // double expressions and makes 8 libgcc soft-float calls per element.

@@ -13,7 +13,7 @@
 // The read (copy_tile for the residue input, the sign-magnitude decoding of the INT8 path) uses CBs
 // and the type-conversion tile operations and therefore stays in the kernel. How the constants
 // (RAWMASK, NSMALL_FRAG, the number of limbs) are decided is defined in one place on the host side,
-// oz2_recon_ct in ozaki2/moduli.hpp.
+// oz2_recon_ct in ozaki2/crt.hpp.
 #pragma once
 #include <cstdint>
 #include "../../common/kernels/sfpu_tf_proc.h"

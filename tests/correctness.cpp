@@ -242,9 +242,11 @@ int main(int argc, char** argv) {
         const ozTTgemm::Format formats[] = {ozTTgemm::Format::BF16, ozTTgemm::Format::FP16, ozTTgemm::Format::TF32,
                                             ozTTgemm::Format::BFP8, ozTTgemm::Format::FP8,  ozTTgemm::Format::INT8,
                                             ozTTgemm::Format::BFP4, ozTTgemm::Format::BFP2};
-        if (argc > 2 || (argc == 2 && std::string(argv[1]) != "--host-only"))
-            throw std::invalid_argument("usage: ozTTgemm_test [--host-only]");
-        ozTTgemm::Context context;
+        if (argc > 3 || (argc >= 2 && std::string(argv[1]) != "--host-only"))
+            throw std::invalid_argument("usage: ozTTgemm_test [--host-only [kernel-directory]]");
+        ozTTgemm::DeviceOptions device;
+        if (argc == 3) device.kernel_directory = argv[2];
+        ozTTgemm::Context context(device);
         auto first = ozTTgemm::Format::BF16;
         for (auto f : formats)
             if (ozTTgemm::is_available(f)) {
@@ -252,7 +254,7 @@ int main(int argc, char** argv) {
                 break;
             }
         host_validation(context, first);
-        if (argc == 2 && std::string(argv[1]) == "--host-only") {
+        if (argc >= 2) {
             std::cout << "input validation passed\n";
             return 0;
         }

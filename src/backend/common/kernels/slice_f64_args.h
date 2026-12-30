@@ -6,7 +6,7 @@
 // The reader splits an FP64 tile into the four tiles of the triple-float form and pushes them to CBs, and
 // the slicer (slice_tf_*.cpp in Ozaki scheme I, digits.h in Ozaki scheme II; the input side and the
 // carrying of the residual are in slice_tf_core.h) reads them. If the hosts of the two schemes
-// (slice_build / slice_run in ozaki1/slice.hpp, build_slice in ozaki2/stages.hpp) and the kernels held the
+// (slice_build / slice_run in ozaki1/slice.hpp, build_slice in ozaki2/slice.hpp) and the kernels held the
 // CB indices and the argument layout as bare numbers, moving only one side would make the other silently
 // read a different CB or a different value (the same reason as given at the top of
 // ozaki2/kernels/recon_args.h). Therefore the table is placed here and both sides use it by name.

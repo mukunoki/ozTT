@@ -76,7 +76,12 @@ Examples for selecting a smaller part of the experiments:
 
 Overrides and the exact command are recorded in the run log. Use the default
 sizes and conditions for a comparison with the library baseline. Custom dimensions
-must be multiples of 64, so padding does not change the evaluated problem.
+must be multiples of 64 between 64 and 32,704. This keeps padding out of the
+timings and the tile offsets within the device's 32-bit range. Available device
+memory and the selected scheme can impose smaller limits.
+Specify each of `--formats`, `--sizes` and `--phis` at most once, with distinct
+entries. The evaluator validates the plan before generating input matrices.
+The plan and CSV use the same round-trip representation of each phi value.
 All formats must have been built for the default table; use `FORMATS` and
 `--formats` consistently if building only a subset. Phi requires BFP8.
 

@@ -19,7 +19,10 @@ optimized device kernels and the corresponding host changes from
 
 [SOURCE_MAP.tsv](SOURCE_MAP.tsv) pairs library files with the corresponding
 research sources in `experiments/`. Each hash identifies that research
-file. The C++ API retains its own input checks, memory planner, configuration
+file. Version 0.2.1 divides the scheme II host code by responsibility.
+Several headers therefore refer to the same research file. The build uses
+the kernel paths in the first column as the inventory for installation
+and runtime checks. The C++ API retains its own input checks, memory planner, configuration
 defaults and evaluation hooks.
 
 ## What was taken
@@ -42,8 +45,10 @@ defaults and evaluation hooks.
 ## What was written for the library
 
 * `include/ozTTgemm/ozTTgemm.hpp`, `src/context.cpp`, `src/dispatch.cpp`,
-  `src/backend_interface.hpp`: the public interface, validation, padding, kernel
-  lookup and device lifetime.
+  `src/backend_interface.hpp` and `src/dimensions.hpp` implement the public interface,
+  validation, padding, kernel lookup and device lifetime.
+* `src/kernel_files.hpp` and `tools/kernel_manifest.cpp` pair a build of the
+  library with its runtime kernel files.
 * `src/ozaki1.cpp`, `src/ozaki2.cpp`: the execution sequence of one GEMM call. They
   replace the research benchmark drivers and preserve the order of the partial
   products and of the reconstruction. Two deliberate differences from the research

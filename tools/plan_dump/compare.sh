@@ -11,8 +11,8 @@
 #   TT_BUILD         Metalium build directory (default $TT_METAL_HOME/build_Release,
 #                    then /tt-metal/build_Release); headers and lib/libspdlog.a
 #                    are used
-#   OUT              work directory; its base/, bin/ and out/ are emptied first
-#                    and kept (default: a temporary directory, removed at exit)
+#   OUT              parent for a fresh directory of dumps and logs
+#                    (default: a temporary directory removed at exit)
 #   JOBS             parallel builds and runs (default 16)
 #   CXX              compiler (default g++)
 set -uo pipefail
@@ -30,8 +30,9 @@ cd "$root"
 git rev-parse --verify --quiet "$rev^{commit}" >/dev/null ||
   { echo "compare.sh: unknown revision '$rev'" >&2; exit 2; }
 if [[ -n ${OUT:-} ]]; then
-  mkdir -p -- "$OUT" && work=$(cd -- "$OUT" && pwd) || exit 2
-  rm -rf -- "$work/base" "$work/bin" "$work/out"   # no stale binary or output may stand in
+  mkdir -p -- "$OUT" || exit 2
+  work=$(mktemp -d "$(realpath -- "$OUT")/plan_dump.XXXXXXXX") || exit 2
+  echo "plan_dump: outputs in $work"
   where="work directory $work"
 else
   work=$(mktemp -d) || exit 2
